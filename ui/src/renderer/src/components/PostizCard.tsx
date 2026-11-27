@@ -64,22 +64,24 @@ export default function PostizCard(): JSX.Element {
       if (!mounted.current) return
       setStatus(s)
       setBaseUrl((now) => now || s.base_url)
+      // The backend folder is asked about whether or not publishing is on: a
+      // fresh install needs to know whether the program is already downloaded
+      // before it can offer to download it.
+      const backendRow = await api.publishingBackend().catch(() => null)
+      if (!mounted.current) return
+      if (backendRow) {
+        setBackend(backendRow)
+        setPort((now) => (backendRow.port && backendRow.port !== now ? backendRow.port : now))
+      }
       if (s.enabled && s.has_key) {
-        // Asked only when it is on: otherwise the engine answers "not
-        // enabled" and every visit to Settings logs an error.
-        const [c, b] = await Promise.all([
-          api.postizConnections().catch(() => null),
-          api.publishingBackend().catch(() => null)
-        ])
+        // The channel list is only asked for when it is on: otherwise the
+        // engine answers "not enabled" and every visit logs an error.
+        const c = await api.postizConnections().catch(() => null)
         if (!mounted.current) return
         if (c) {
           setConnections(c.connections)
           setChosen(c.chosen)
           setConnectUrl(c.connect_url)
-        }
-        if (b) {
-          setBackend(b)
-          setPort((now) => (b.port && b.port !== now ? b.port : now))
         }
       }
     } catch {
@@ -374,7 +376,7 @@ export default function PostizCard(): JSX.Element {
                   max={65535}
                   value={port}
                   onChange={(e) => setPort(Number(e.target.value) || 4007)}
-                  aria-label={t('Port for the local Postiz')}
+                  aria-label={`${t('Port for the local')} ${label}`}
                 />
               </div>
               <button
@@ -428,9 +430,9 @@ export default function PostizCard(): JSX.Element {
                 <input
                   className="input flex-1 !py-1 text-sm min-w-52"
                   value={baseUrl}
-                  placeholder="http://localhost:4007"
+                  placeholder={kind === 'openpost' ? 'http://localhost:8080' : 'http://localhost:4007'}
                   onChange={(e) => setBaseUrl(e.target.value)}
-                  aria-label={t('Postiz address')}
+                  aria-label={`${label} ${t('address')}`}
                   spellCheck={false}
                 />
               </div>
@@ -445,7 +447,7 @@ export default function PostizCard(): JSX.Element {
           <li className="flex gap-2">
             <span className="text-muted shrink-0">1.</span>
             <span className="text-ink">
-              {t('Start Postiz above (or paste the address of your own instance).')}
+              {`${t('Start')} ${label} ${t('above, or paste the address of your own instance')}`}
             </span>
           </li>
           <li className="flex gap-2">
@@ -551,9 +553,13 @@ export default function PostizCard(): JSX.Element {
 
           {!connections.length ? (
             <p className="text-xs text-muted">
-              {t(
-                'No channels yet. Add the accounts you want to post to in Postiz, then come back: Clips Kitty reads them from there.'
-              )}
+              {kind === 'openpost'
+                ? t(
+                    'No channels yet. Open OpenPost, connect the accounts you want to post to, then come back: Clips Kitty reads them from there.'
+                  )
+                : t(
+                    'No channels yet. Add the accounts you want to post to in Postiz, then come back: Clips Kitty reads them from there.'
+                  )}
             </p>
           ) : (
             <div className="border border-raised rounded-lg divide-y divide-raised">
