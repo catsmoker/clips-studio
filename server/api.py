@@ -752,10 +752,15 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
 
     remote_render_service.install(app, config, data_dir)
 
-    # Self-hosted publishing through Postiz: no subscription, no credits, and
-    # no third party between the creator and their own accounts. Independent
-    # settings, independent key, independent routes from Upload-Post.
-    from server import postiz_api
+    # Self-hosted publishing, twice over, from one set of routes:
+    #
+    #   /postiz/*    a Postiz instance (a Docker stack, or one you already run)
+    #   /openpost/*  OpenPost as a native Windows binary — no Docker at all
+    #
+    # Both are free and open source, both hold the creator's own accounts, and
+    # neither puts a subscription between the creator and their channels. The
+    # routes are the same code mounted twice so a fix lands on both.
+    from server import openpost_api, postiz_api
 
     postiz_api.install(
         app,
@@ -763,6 +768,17 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
         db=db,
         data_dir=data_dir,
         publish_worker=publish_worker,
+        prefix="/postiz",
+        label="Postiz",
+    )
+    openpost_api.install(
+        app,
+        config=config,
+        db=db,
+        data_dir=data_dir,
+        publish_worker=publish_worker,
+        prefix="/openpost",
+        label="OpenPost",
     )
 
     # Settings → AI: local Ollama (the default) or a cloud model on the

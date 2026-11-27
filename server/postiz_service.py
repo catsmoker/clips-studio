@@ -447,6 +447,8 @@ def publish_clips(
     ai_hashtags: bool = True,
     day_start: str = "",
     draft: bool = False,
+    publisher=None,
+    provider: str = "postiz",
 ) -> dict:
     """Publish a set of clips, optionally spaced out over time.
 
@@ -476,11 +478,9 @@ def publish_clips(
     from pathlib import Path as _Path
 
     from publish.errors import PublishError
-    from publish.postiz import PostizPublisher
 
     settings = load_settings(db)
-    client = client_from_settings(db, data_dir)
-    publisher = PostizPublisher(client, resolve_accounts(db, client))
+    publisher = publisher or make_publisher(db, data_dir)
     standing = (settings.get("common_description") or "").strip()
 
     start = datetime.now(tz.utc)
@@ -565,7 +565,7 @@ def publish_clips(
         if once:
             for platform in wanted:
                 db.record_clip_publish(clip_id, platform, {
-                    "provider": "postiz", "video_id": clip["video_id"] or "",
+                    "provider": provider, "video_id": clip["video_id"] or "",
                     "start_s": clip["start_s"] or 0, "end_s": clip["end_s"] or 0,
                     "state": "sending", "post_id": "", "post_url": "", "error": "",
                     "request_id": request_id, "scheduled_for": when,
@@ -724,7 +724,7 @@ def _window_for(rows: list[dict]) -> tuple[str, str]:
     )
 
 
-def refresh_in_flight(db, data_dir: Path, *, limit: int = 60) -> dict:
+def refresh_in_flight(db, data_dir: Path, *, limit: int = 60, publisher=None) -> dict:
     """Ask Postiz what became of everything still in the air.
 
     Without this a batch stays at "queued" forever: Postiz delivers at its own
@@ -735,14 +735,23 @@ def refresh_in_flight(db, data_dir: Path, *, limit: int = 60) -> dict:
     request must not stop the rest being updated.
     """
     from publish.errors import PublishError
-    from publish.postiz import PostizPublisher
 
     rows = pending_posts(db, limit=limit)
     if not rows:
         return {"checked": 0, "updated": 0, "still_waiting": 0, "failed": 0}
 
-    client = client_from_settings(db, data_dir)
-    publisher = PostizPublisher(client)
+    if publisher is None:
+        try:
+            publisher = make_publisher(db, data_dir)
+        except Exception:
+            # The instance is unreachable before the first read. That is one
+            # failed refresh, not a crash and not a lost row.
+            return {
+                "checked": 0,
+                "updated": 0,
+                "still_waiting": len(rows),
+                "failed": 1,
+            }
     start, end = _window_for(rows)
 
     by_clip: dict[int, list[dict]] = {}
@@ -774,10 +783,8 @@ def refresh_in_flight(db, data_dir: Path, *, limit: int = 60) -> dict:
     }
 
 
-def refresh_clip(db, data_dir: Path, clip_id: int) -> dict:
+def refresh_clip(db, data_dir: Path, clip_id: int, *, publisher=None) -> dict:
     """Refresh the posts of one clip. Used by the per-clip Refresh button."""
-    from publish.postiz import PostizPublisher
-
     rows = [
         r
         for r in pending_posts(db, limit=1000)
@@ -785,8 +792,7 @@ def refresh_clip(db, data_dir: Path, clip_id: int) -> dict:
     ]
     if not rows:
         return {"checked": 0, "updated": 0}
-    client = client_from_settings(db, data_dir)
-    publisher = PostizPublisher(client)
+    publisher = publisher or make_publisher(db, data_dir)
     start, end = _window_for(rows)
     result = publisher.check([(r["platform"], r["post_id"]) for r in rows], start=start, end=end)
     if result.outcomes:
@@ -795,7 +801,8 @@ def refresh_clip(db, data_dir: Path, clip_id: int) -> dict:
 
 
 def retry_failed(db, data_dir: Path, *, clip_ids: list[int] | None = None,
-                 platforms: list[str] | None = None, once: bool = True) -> dict:
+                 platforms: list[str] | None = None, once: bool = True,
+                 publisher=None, provider: str = "postiz") -> dict:
     """Send the destinations that failed, and only those.
 
     A retry that resent everything would double-post the ones that worked, so
@@ -838,6 +845,8 @@ def retry_failed(db, data_dir: Path, *, clip_ids: list[int] | None = None,
         exclude=exclude,
         once=once,
         remember=False,
+        publisher=publisher,
+        provider=provider,
     )
     return {
         "retried": sum(len(p) for p in by_clip.values()),
@@ -910,7 +919,8 @@ def due_retries(db, *, limit: int = 50) -> list[dict]:
     ]
 
 
-def auto_retry(db, data_dir: Path, *, limit: int = 20) -> dict:
+def auto_retry(db, data_dir: Path, *, limit: int = 20, publisher=None,
+               provider: str = "postiz") -> dict:
     """Retry the destinations whose backoff has run out. Bounded per call.
 
     Called by the publish worker's periodic tick, so a rate limit or a dropped
@@ -949,6 +959,8 @@ def auto_retry(db, data_dir: Path, *, limit: int = 20) -> dict:
         exclude=exclude,
         once=True,
         remember=False,
+        publisher=publisher,
+        provider=provider,
     )
     return {"retried": len(due), "clips": len(by_clip), "started": out["started"],
             "skipped": out["skipped"]}
@@ -1005,3 +1017,12 @@ def history(db, *, limit: int = 50) -> list[dict]:
             }
         )
     return out
+
+
+# ---- the facade the routes use --------------------------------------------
+# server/postiz_api.py is mounted once per backend and talks to whichever
+# service module it was given. These are the provider-specific names it needs
+# so the route bodies stay identical for both.
+PROVIDER_NAME = "postiz"
+
+from publish.postiz import PLATFORM_LABELS, VIDEO_PLATFORMS, normalize_base_url  # noqa: E402,F401

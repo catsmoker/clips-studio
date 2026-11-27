@@ -24,8 +24,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from publish.errors import PublishError
-from server import postiz_service as service
-from server import publishing_backend as backend
+from server import postiz_service, publishing_backend
 from server.feedback import redact
 
 
@@ -93,12 +92,22 @@ class RegistrationIn(BaseModel):
     open: bool = True
 
 
-def install(app, *, config, db, data_dir, publish_worker=None) -> None:
+def install(app, *, config, db, data_dir, publish_worker=None,
+            service=postiz_service, backend=publishing_backend,
+            prefix: str = "/postiz", label: str = "Postiz") -> None:
+    """Mount one backend's publishing routes.
+
+    The same 26 routes serve both backends: Postiz (Docker or remote) and
+    OpenPost (a native Windows binary). Everything provider-specific is behind
+    `service` and `backend`, so a fix to a route, a guard or a validation is a
+    fix for both, and the two cannot drift into different behaviour for the
+    same button.
+    """
     data_path = Path(data_dir)
 
     def _guard(d):
         if not service.is_enabled(d):
-            raise HTTPException(404, "Postiz publishing is not enabled")
+            raise HTTPException(404, f"{label} publishing is not enabled")
 
     def _fail(e: Exception) -> HTTPException:
         message = e.message if isinstance(e, PublishError) else str(e)
@@ -107,13 +116,13 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
     def _client(d):
         if not service.has_key(data_path):
             raise HTTPException(
-                400, "No Postiz API key is set. Add one under Settings -> Publishing."
+                400, f"No {label} API key is set. Add one under Settings -> Publishing."
             )
         return service.client_from_settings(d, data_path)
 
     # ---- status and settings --------------------------------------------
 
-    @app.get("/postiz/status")
+    @app.get(f"{prefix}/status")
     def postiz_status():
         d = db()
         try:
@@ -121,13 +130,14 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.patch("/postiz/settings")
+    @app.patch(f"{prefix}/settings")
     def postiz_settings(body: SettingsIn):
         d = db()
         try:
             patch = {k: v for k, v in body.model_dump().items() if v is not None}
             if "base_url" in patch:
-                from publish.postiz import normalize_base_url
+
+                normalize_base_url = service.normalize_base_url
 
                 try:
                     patch["base_url"] = normalize_base_url(patch["base_url"])
@@ -146,13 +156,18 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
 
     # ---- the key and the address ---------------------------------------
 
-    @app.put("/postiz/key")
+    @app.put(f"{prefix}/key")
     def put_key(body: KeyIn):
-        from publish.postiz import normalize_base_url
+        normalize_base_url = service.normalize_base_url
 
         key = (body.api_key or "").strip()
         if not key:
-            raise HTTPException(400, "Paste the API key from Postiz -> Settings -> Developers.")
+            raise HTTPException(
+                400,
+                "Paste the token from OpenPost -> Settings -> Personal -> Developer."
+                if service.PROVIDER_NAME == "openpost"
+                else "Paste the API key from Postiz -> Settings -> Developers.",
+            )
         d = db()
         try:
             root = body.base_url or service.load_settings(d).get("base_url") or service.DEFAULT_BASE_URL
@@ -170,8 +185,12 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
                     service.wipe_key(data_path)
                     raise HTTPException(
                         400,
-                        "Postiz did not accept that API key. Copy it again from "
-                        "Postiz -> Settings -> Developers.",
+                        f"{label} did not accept that key. Copy it again from "
+                        + (
+                            "OpenPost -> Settings -> Personal -> Developer."
+                            if service.PROVIDER_NAME == "openpost"
+                            else "Postiz -> Settings -> Developers."
+                        ),
                     )
                 rows = client.integrations()
             except PublishError as e:
@@ -187,7 +206,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.delete("/postiz/key")
+    @app.delete(f"{prefix}/key")
     def delete_key():
         removed = service.wipe_key(data_path)
         d = db()
@@ -196,7 +215,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/test")
+    @app.post(f"{prefix}/test")
     def test_connection():
         """Open the address, prove the key, and list what can be published to."""
         d = db()
@@ -214,7 +233,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
 
     # ---- connected accounts --------------------------------------------
 
-    @app.get("/postiz/connections")
+    @app.get(f"{prefix}/connections")
     def connections():
         d = db()
         try:
@@ -234,7 +253,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/accounts")
+    @app.post(f"{prefix}/accounts")
     def choose_accounts(body: SettingsIn):
         """Point a platform at one specific channel.
 
@@ -254,7 +273,9 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
                     continue
                 row = rows.get(integration_id)
                 if row is None:
-                    raise HTTPException(400, "That channel is not connected in Postiz.")
+                    raise HTTPException(
+                        400, f"That channel is not connected in {label}."
+                    )
                 saved[platform] = row["id"]
             service.save_settings(d, {"accounts": saved})
             chosen = service.resolve_accounts(d, client)
@@ -264,9 +285,8 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
 
     # ---- publishing ------------------------------------------------------
 
-    @app.post("/postiz/clips/{clip_id}/publish")
+    @app.post(f"{prefix}/clips/{{clip_id}}/publish")
     def publish_clip(clip_id: int, body: PublishIn):
-        from publish.postiz import PostizPublisher
         from publish.uploadpost import validate_schedule
 
         d = db()
@@ -296,8 +316,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
             except PublishError as e:
                 raise _fail(e) from e
 
-            client = _client(d)
-            publisher = PostizPublisher(client, service.resolve_accounts(d, client))
+            publisher = service.make_publisher(d, data_path)
             try:
                 result = publisher.start(
                     Path(clip["path"]),
@@ -324,10 +343,10 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/batch/history")
+    @app.post(f"{prefix}/batch/history")
     def batch_history(body: BatchHistoryIn):
         """Destinations already published or in progress, including re-renders."""
-        from publish.postiz import VIDEO_PLATFORMS
+        VIDEO_PLATFORMS = service.VIDEO_PLATFORMS
 
         d = db()
         try:
@@ -341,7 +360,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/batch/plan")
+    @app.post(f"{prefix}/batch/plan")
     def plan_batch(body: BatchIn):
         """Work out what a batch WOULD do. Creates and publishes nothing.
 
@@ -404,7 +423,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
                         warnings.append(f"{p} is not connected in Postiz yet and would be skipped.")
 
             return {
-                "provider": "postiz",
+                "provider": service.PROVIDER_NAME,
                 "platforms": platforms,
                 "every_hours": body.every_hours,
                 "per_day": body.per_day,
@@ -416,11 +435,11 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/batch")
+    @app.post(f"{prefix}/batch")
     def publish_batch(body: BatchIn):
         """Publish several clips, spaced out over time.
 
-        The loop itself lives in postiz_service.publish_clips, because the
+        The loop itself lives in the service module's publish_clips, because the
         worker needs the same behaviour when a job was queued with "publish
         when done" (server/jobs.py). Two copies would drift.
         """
@@ -460,7 +479,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/drafts")
+    @app.post(f"{prefix}/drafts")
     def create_drafts(body: BatchIn):
         """Several staged posts at once: the "review in Postiz" workflow."""
         d = db()
@@ -487,7 +506,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/refresh")
+    @app.post(f"{prefix}/refresh")
     def refresh_all():
         """Catch up on every publish still in the air.
 
@@ -505,7 +524,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.get("/postiz/schedule")
+    @app.get(f"{prefix}/schedule")
     def schedule():
         """Everything with a time on it, soonest first."""
         d = db()
@@ -515,7 +534,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.get("/postiz/history")
+    @app.get(f"{prefix}/history")
     def history(limit: int = 50):
         """What Clips Kitty has sent, newest first, whatever the provider."""
         d = db()
@@ -524,7 +543,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.get("/postiz/in-flight")
+    @app.get(f"{prefix}/in-flight")
     def in_flight_count():
         """How much is still unfinished, without asking Postiz."""
         d = db()
@@ -533,7 +552,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/refresh/{request_id}")
+    @app.post(f"{prefix}/refresh/{{request_id}}")
     def refresh(request_id: str):
         d = db()
         try:
@@ -560,7 +579,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.post("/postiz/retry")
+    @app.post(f"{prefix}/retry")
     def retry(body: RetryIn):
         """Send the destinations that failed, and only those."""
         d = db()
@@ -575,7 +594,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
-    @app.delete("/postiz/posts/{post_id}")
+    @app.delete(f"{prefix}/posts/{{post_id}}")
     def delete_post(post_id: str):
         """Withdraw a scheduled post that has not gone out yet."""
         d = db()
@@ -634,22 +653,22 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         threading.Thread(target=run, name="postiz-start", daemon=True).start()
         return job
 
-    @app.get("/postiz/backend/status")
+    @app.get(f"{prefix}/backend/status")
     def backend_status():
         with _lock:
             job = dict(_jobs.get("start") or {})
-        return {"job": job, **backend.status(data_path)}
+        return {"job": job, **backend.status(data_path), **backend.detect()}
 
-    @app.post("/postiz/backend/start")
+    @app.post(f"{prefix}/backend/start")
     def backend_start(body: BackendStartIn):
         job = _start_job(body.port)
-        return {"job": job, **backend.status(data_path)}
+        return {"job": job, **backend.status(data_path), **backend.detect()}
 
-    @app.post("/postiz/backend/stop")
+    @app.post(f"{prefix}/backend/stop")
     def backend_stop():
         return backend.stop(data_path)
 
-    @app.post("/postiz/backend/setup")
+    @app.post(f"{prefix}/backend/setup")
     def backend_setup(body: BackendStartIn):
         """Write the compose and env files without starting anything.
 
@@ -663,14 +682,14 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
             raise HTTPException(400, str(e)) from e
         return {"ok": True, **written, **backend.detect()}
 
-    @app.post("/postiz/backend/registration")
+    @app.post(f"{prefix}/backend/registration")
     def backend_registration(body: RegistrationIn):
         return backend.set_registration(data_path, open=body.open)
 
-    @app.post("/postiz/backend/backup")
+    @app.post(f"{prefix}/backend/backup")
     def backend_backup():
         return backend.backup(data_path)
 
-    @app.get("/postiz/backend/logs")
+    @app.get(f"{prefix}/backend/logs")
     def backend_logs(tail: int = 200):
         return backend.logs(data_path, tail=max(20, min(2000, tail)))

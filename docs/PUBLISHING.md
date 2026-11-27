@@ -22,22 +22,87 @@ apps and nine different rules for what a video may carry. Clips Kitty does not
 duplicate that, and does not want a paid service in the middle either, so the
 backend is a program you run.
 
-| | WoopSocial (removed) | Upload-Post (optional) | Postiz (default) |
-| - | - | - | - |
-| Cost | paid plans, credits | paid plans | **free** |
-| Post limit | 5 YouTube a day on free | plan-dependent | **none** |
-| Accounts | 2 on free | plan-dependent | **unlimited** |
-| Runs on | their servers | their servers | **your machine** |
-| Source | closed | closed | **AGPL-3.0** |
+| | WoopSocial (removed) | Upload-Post (optional) | Postiz (Docker) | OpenPost (no Docker) |
+| - | - | - | - | - |
+| Cost | paid plans, credits | paid plans | **free** | **free** |
+| Post limit | 5 YouTube a day on free | plan-dependent | **none** | **none** |
+| Accounts | 2 on free | plan-dependent | **unlimited** | **unlimited** |
+| Runs on | their servers | their servers | your machine, in containers | **your machine, one .exe** |
+| Needs Docker | no | no | **yes** | **no** |
+| Source | closed | closed | **AGPL-3.0** | **AGPL-3.0** |
 
 Upload-Post is still selectable under **Settings → Publishing** for anyone
 already paying for it. Nothing requires it.
 
+### Which backend to pick
+
+* **OpenPost** — one 490 MB Windows executable containing the app, the API, a
+  background worker and SQLite. No Docker, no WSL, no database server. This is
+  the right choice on a Windows PC that also renders video.
+* **Postiz** — a Docker stack of four containers. Choose it if you already run
+  Postiz, or want its wider integration list and calendar.
+
+Both are mounted from the same route code (`/openpost/*` and `/postiz/*`), so
+the panel, the publish button, the queue, the retry backoff and the history
+behave identically whichever one is active.
+
 ## Install the backend (Windows 11)
 
-Two ways. The first is what almost everyone wants.
+Three ways. The first two are what almost everyone wants.
 
-### A. Let Clips Kitty run it (Docker)
+### A. OpenPost as a single Windows program (no Docker)
+
+Two secrets are generated on first run and must be kept: OpenPost encrypts the
+stored provider credentials with one of them.
+
+From a terminal, in the Clips Kitty folder:
+
+```bat
+python scripts\publish_backend.py install      :: downloads the server binary
+python scripts\publish_backend.py setup        :: writes .env beside it
+python scripts\publish_backend.py start        :: runs it on http://localhost:8080
+python scripts\publish_backend.py status
+```
+
+`install` fetches `openpost-server-windows-amd64.exe` from the project's GitHub
+releases into `<data folder>\publishing\openpost\`. Nothing else is installed,
+no administrator prompt appears, and nothing is started that you did not ask
+for.
+
+1. Open `http://localhost:8080` and create the first account — it becomes the
+   instance administrator. Create a workspace.
+2. In OpenPost: **Settings → Personal → Developer → Create token**. Give it the
+   `api:write` scope for that workspace.
+3. Paste the token into Clips Kitty under **Settings → Publishing** and press
+   **Connect**. Clips Kitty reads the workspace and the connected accounts.
+4. Optional, recommended: close public sign-up with
+   `POST /openpost/backend/registration {"open": false}`, or the switch in the
+   panel, then restart the server.
+
+What it costs the machine: one process, roughly 150–250 MB resident, plus the
+SQLite database and the media folder it keeps. Compare with the four
+containers below.
+
+```
+publishing/openpost/
+  openpost-server.exe   the whole backend
+  .env                  the two secrets, the port and the paths — back this up
+  data/db/openpost.db   workspaces, accounts, publications
+  data/media/           every clip it has sent
+  server.log            its own log
+  state.json            pid, port, version, when it was last started
+  backups/              one zip per backup, including .env
+```
+
+A backup is one file: `python scripts\publish_backend.py backup` writes a zip
+with the database, the media folder, the state and the `.env`. The `.env` is
+included on purpose — without the encryption key the database decrypts to
+nothing.
+
+Those two secrets are generated once and are never regenerated, because
+regenerating them disconnects every account.
+
+### B. Let Clips Kitty run Postiz (Docker)
 
 1. **Settings → Publishing**.
 2. If Docker is missing, the card says so and gives the one command that
@@ -214,8 +279,19 @@ The MCP/agent tools follow the same provider:
 | `schedule_clips_plan` | what a batch would do — creates nothing |
 | `schedule_clips` | the batch itself |
 
-The local API is documented in [`docs/API.md`](API.md); every route is under
-`/postiz`.
+The local API is documented in [`docs/API.md`](API.md). Every publishing route
+exists twice, identically: under `/postiz` and under `/openpost`. The MCP/agent
+tools use whichever backend is active.
+
+Terminal control of the backend itself:
+
+```bat
+python scripts\publish_backend.py status          :: openpost, the default
+python scripts\publish_backend.py install
+python scripts\publish_backend.py start --port 8080
+python scripts\publish_backend.py backup
+python scripts\publish_backend.py status --backend postiz
+```
 
 ## What Clips Kitty deliberately does not do
 
