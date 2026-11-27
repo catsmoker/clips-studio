@@ -162,7 +162,19 @@ compression: maximum
 # `generic` rather than a Hugging Face provider because electron-builder has
 # no HF provider; a plain HTTPS base URL is all the updater needs, and
 # huggingface.co/<repo>/resolve/main/<file> is exactly that.
+# Updates come from THIS fork's releases, never from the original project's.
+# The original build pointed at the upstream Hugging Face feed, which would
+# replace a fork build (with its own fixes and self-hosted publishing) with a
+# plain upstream one on the next check. electron-builder writes this block into
+# resources/app-update.yml, and that file is what the updater reads.
+#
+# A GitHub provider rather than a plain URL: it is free, it needs no separate
+# host, and a release that is still a draft is not offered to anyone.
+# `owner` and `repo` must stay this fork's. When there is no published release
+# the feed answers 404, which the updater reports as "no update yet" rather
+# than as an error — see upstream.ts.
 publish:
-  - provider: generic
-    url: https://huggingface.co/ColinGPT9/clips-studio-releases/resolve/main
+  - provider: github
+    owner: catsmoker
+    repo: clips-studio
     channel: latest

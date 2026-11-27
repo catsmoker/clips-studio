@@ -16,7 +16,7 @@
 // before the zip and installer payload are compressed from it.
 
 const { execFileSync } = require('node:child_process')
-const { existsSync, readdirSync } = require('node:fs')
+const { existsSync, mkdirSync, readdirSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 
 /** rcedit lives in a hash-named folder under the electron-builder cache. */
@@ -35,6 +35,30 @@ function findRcedit() {
   return null
 }
 
+/** Fetch rcedit ourselves when electron-builder's cache does not have it.
+ *
+ * After a fresh install there is no winCodeSign cache at all, so every build
+ * fell back to Electron's atom icon on the exe, the shortcut and the taskbar —
+ * the fork looked like a different application. rcedit is a 2 MB tool of its
+ * own (MIT, electron/rcedit); downloading it into build/.cache keeps the build
+ * free of the macOS symlinks that broke electron-builder's own download, and
+ * the file is gitignored so it never enters the repository.
+ */
+async function fetchRcedit() {
+  const dir = join(__dirname, '.cache')
+  const target = join(dir, 'rcedit-x64.exe')
+  if (existsSync(target)) return target
+  mkdirSync(dir, { recursive: true })
+  const url = 'https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe'
+  console.log(`  • afterPack: downloading rcedit from ${url}`)
+  const res = await fetch(url, { redirect: 'follow' })
+  if (!res.ok) throw new Error(`rcedit download failed: HTTP ${res.status}`)
+  const bytes = Buffer.from(await res.arrayBuffer())
+  if (bytes.length < 500_000) throw new Error('rcedit download was too small')
+  writeFileSync(target, bytes)
+  return target
+}
+
 exports.default = async function afterPack(context) {
   if (context.electronPlatformName !== 'win32') return
 
@@ -45,11 +69,14 @@ exports.default = async function afterPack(context) {
     console.warn('  • afterPack: no build/icon.ico — app will keep the default icon')
     return
   }
-  const rcedit = findRcedit()
+  const rcedit = findRcedit() || (await fetchRcedit().catch((e) => {
+    console.warn(`  • afterPack: could not get rcedit (${e.message})`)
+    return null
+  }))
   if (!rcedit) {
     // Not fatal: the installer still builds, it just looks generic. Better a
     // warning than a failed release build.
-    console.warn('  • afterPack: rcedit not found in the electron-builder cache;')
+    console.warn('  • afterPack: no rcedit available;')
     console.warn('    the app exe keeps the default Electron icon.')
     return
   }

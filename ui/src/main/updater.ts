@@ -68,6 +68,51 @@ nativeUpdater.on('before-quit-for-update', () => {
   installing = true
 })
 
+/**
+ * The only feed a fork build may take updates from.
+ *
+ * `electron-builder.yml` writes this into resources/app-update.yml at build
+ * time. Checking it here as well is deliberate belt-and-braces: a build made
+ * from a half-edited config, or an app-update.yml left over from a previous
+ * build, must never quietly replace this app with the original project's
+ * build — that would undo the fork's fixes and its self-hosted publishing
+ * without asking.
+ */
+const FORK_FEED = { owner: 'catsmoker', repo: 'clips-studio' }
+
+/** Is the feed this build was packaged with the fork's own? */
+function feedIsFork(): boolean {
+  const file = join(process.resourcesPath || '', 'app-update.yml')
+  try {
+    const text = readFileSync(file, 'utf8')
+    const owner = /\bowner:\s*(.+)/.exec(text)?.[1]?.trim() ?? ''
+    const repo = /\brepo:\s*(.+)/.exec(text)?.[1]?.trim() ?? ''
+    return owner === FORK_FEED.owner && repo === FORK_FEED.repo
+  } catch {
+    // No feed file at all (a dev run, or a build made without publish
+    // settings): nothing can be checked, so nothing may be installed.
+    return false
+  }
+}
+
+/** "No update yet" and "nothing published yet" are not failures.
+ *
+ *  A fork with no releases answers 404 for its channel file. That is the
+ *  normal state until the first release exists, and showing it as an error
+ *  would train everyone to ignore the update card.
+ */
+function isNothingPublished(reason: string): boolean {
+  const text = reason.toLowerCase()
+  return (
+    text.includes('404') ||
+    text.includes('cannot find latest') ||
+    text.includes('channel file') ||
+    text.includes('no published versions') ||
+    text.includes('err_updater_channel_file_not_found') ||
+    text.includes('unable to find latest version')
+  )
+}
+
 function send(channel: string, payload: unknown): void {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
 }
@@ -98,6 +143,10 @@ let willRetryOnStable = false
  *  that comes up empty falls back to the stable feed.
  */
 async function check(): Promise<{ ok: boolean; reason?: string }> {
+  if (!feedIsFork()) {
+    // Refused before any request: that feed belongs to somebody else's build.
+    return { ok: false, reason: 'foreign-feed' }
+  }
   const { channel } = loadPrefs()
   applyChannel(channel)
   willRetryOnStable = channel !== 'stable'
@@ -105,6 +154,7 @@ async function check(): Promise<{ ok: boolean; reason?: string }> {
     await autoUpdater.checkForUpdates()
     return { ok: true }
   } catch (e) {
+    if (isNothingPublished(String(e))) return { ok: true, reason: 'no-release-yet' }
     if (!willRetryOnStable) return { ok: false, reason: String(e) }
     willRetryOnStable = false
     applyChannel('stable')
@@ -112,6 +162,9 @@ async function check(): Promise<{ ok: boolean; reason?: string }> {
       await autoUpdater.checkForUpdates()
       return { ok: true }
     } catch (stableError) {
+      if (isNothingPublished(String(stableError))) {
+        return { ok: true, reason: 'no-release-yet' }
+      }
       return { ok: false, reason: String(stableError) }
     }
   } finally {
