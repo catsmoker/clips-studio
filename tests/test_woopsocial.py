@@ -264,17 +264,72 @@ def test_a_normal_post_id_still_reaches_its_own_endpoint(monkeypatch):
     assert seen["url"] == "https://api.woopsocial.com/v1/posts/post_ABC-123"
 
 
-def test_an_oversized_clip_is_refused_before_uploading(tmp_path: Path, monkeypatch):
-    """Their single-request endpoint stops at 100 MB; say so rather than
-    sending 400 MB and waiting for a failure."""
+def test_media_at_the_limit_is_uploaded_unchanged(tmp_path: Path, monkeypatch):
+    from publish import woopsocial as ws
+
+    clip = tmp_path / "original.mp4"
+    clip.write_bytes(b"x")
+    monkeypatch.setattr(ws, "SINGLE_UPLOAD_MAX_BYTES", 1)
+    client = ws.WoopSocialClient("k")
+    monkeypatch.setattr(client, "_upload_media_file", lambda video, project: (video, project))
+    assert client.upload_media(clip, "proj") == (clip, "proj")
+
+
+def test_an_uncompressible_clip_is_not_uploaded(tmp_path: Path, monkeypatch):
     from publish import woopsocial as ws
 
     clip = tmp_path / "big.mp4"
-    clip.write_bytes(b"x")
-    monkeypatch.setattr(ws, "SINGLE_UPLOAD_MAX_BYTES", 0)
+    clip.write_bytes(b"not a video")
+    monkeypatch.setattr(ws, "SINGLE_UPLOAD_MAX_BYTES", 1)
+    client = ws.WoopSocialClient("k")
+    monkeypatch.setattr(client, "_upload_media_file", lambda *args: pytest.fail("upload called"))
 
     with pytest.raises(WoopSocialError, match="100 MB"):
-        ws.WoopSocialClient("k").upload_media(clip, "proj")
+        client.upload_media(clip, "proj")
+
+
+def test_oversized_media_is_compressed_without_cutting_or_changing_the_original(tmp_path, monkeypatch):
+    import json
+    import shutil
+    import subprocess
+
+    from core import binaries
+    from publish import woopsocial as ws
+
+    ffmpeg, ffprobe = binaries.ffmpeg(), binaries.ffprobe()
+    if not shutil.which(ffmpeg) or not shutil.which(ffprobe):
+        pytest.skip("requires FFmpeg and FFprobe")
+    clip = tmp_path / "original.mp4"
+    subprocess.run(
+        [ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x240:r=24:d=3",
+         "-f", "lavfi", "-i", "sine=duration=3", "-c:v", "libx264", "-crf", "5",
+         "-c:a", "aac", str(clip)],
+        check=True,
+    )
+    original = clip.read_bytes()
+    limit = 60_000
+    assert len(original) > limit
+    monkeypatch.setattr(ws, "SINGLE_UPLOAD_MAX_BYTES", limit)
+    client = ws.WoopSocialClient("k")
+    uploaded = []
+
+    def upload(video, project):
+        assert project == "proj"
+        assert video != clip and 0 < video.stat().st_size <= limit
+        info = subprocess.check_output(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration:stream=codec_type",
+             "-of", "json", str(video)],
+        )
+        got = json.loads(info)
+        assert float(got["format"]["duration"]) == pytest.approx(3, abs=0.1)
+        assert {s["codec_type"] for s in got["streams"]} == {"audio", "video"}
+        uploaded.append(video)
+        return "media-1"
+
+    monkeypatch.setattr(client, "_upload_media_file", upload)
+    assert client.upload_media(clip, "proj") == "media-1"
+    assert len(uploaded) == 1 and not uploaded[0].exists()
+    assert clip.read_bytes() == original
 
 
 # ---- the publisher ---------------------------------------------------------

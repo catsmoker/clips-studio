@@ -58,6 +58,11 @@ class BatchIn(BaseModel):
     # flat every_hours behaviour for anything already calling it.
     per_day: int = 0
     gap_hours: float = 1
+    skip_already_sent: bool = False
+
+
+class BatchHistoryIn(BaseModel):
+    clip_ids: list[int]
 
 
 class PublishIn(BaseModel):
@@ -254,6 +259,23 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
         finally:
             d.close()
 
+    @app.post("/woopsocial/batch/history")
+    def batch_history(body: BatchHistoryIn):
+        """Destinations already published or in progress, including re-renders."""
+        from publish.woopsocial import VIDEO_PLATFORMS
+
+        d = db()
+        try:
+            _guard(d)
+            sent = {}
+            for clip_id in dict.fromkeys(body.clip_ids):
+                clip = d.get_clip(clip_id)
+                if clip is not None:
+                    sent[clip_id] = sorted(service.already_sent(d, clip, list(VIDEO_PLATFORMS)))
+            return {"sent": sent}
+        finally:
+            d.close()
+
     @app.post("/woopsocial/batch/plan")
     def plan_batch(body: BatchIn):
         """Work out what a batch WOULD do. Creates and publishes nothing.
@@ -371,6 +393,7 @@ def install(app, *, config, db, data_dir, publish_worker=None) -> None:
                     exclude=body.exclude,
                     per_day=body.per_day,
                     gap_hours=body.gap_hours,
+                    once=body.skip_already_sent,
                 )
             except PublishError as e:
                 raise _fail(e) from e

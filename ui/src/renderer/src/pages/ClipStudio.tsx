@@ -10,7 +10,7 @@ import ProcessingBar from '../components/ProcessingBar'
 import PublishAllDialog from '../components/PublishAllDialog'
 import ScheduleView from '../components/ScheduleView'
 import { api } from '../lib/api'
-import type { Provider } from '../lib/uploadpost'
+import { platformsFor, type Provider } from '../lib/uploadpost'
 import { getExportFolder } from '../lib/exportFolder'
 import { useEvents } from '../lib/useEvents'
 import { useJobWatch } from '../lib/useJobWatch'
@@ -240,6 +240,40 @@ export default function ClipStudio({
     [clips, clipType]
   )
   const toExport = useMemo(() => shownClips.filter((c) => !c.exported_at), [shownClips])
+  const [publishCount, setPublishCount] = useState<{
+    clips: Clip[]
+    remaining: number | null
+  } | null>(null)
+  const countWoopSocial = publishReady && publishProvider === 'woopsocial'
+  useEffect(() => {
+    if (!countWoopSocial || !shownClips.length) return
+    let current = true
+    let revision = 0
+    const refresh = async (): Promise<void> => {
+      const request = ++revision
+      try {
+        const [history, connections] = await Promise.all([
+          api.woopSocialBatchHistory(shownClips.map((c) => c.id)),
+          api.woopSocialConnections()
+        ])
+        const usable = platformsFor('woopsocial')
+        const connected = connections.connected.filter((p) => usable.some((x) => x.id === p))
+        const remaining = connected.length
+          ? shownClips.filter((c) => connected.some((p) => !history.sent[c.id]?.includes(p))).length
+          : null
+        if (current && request === revision) setPublishCount({ clips: shownClips, remaining })
+      } catch {
+        if (current && request === revision) setPublishCount({ clips: shownClips, remaining: null })
+      }
+    }
+    void refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      current = false
+      window.removeEventListener('focus', refresh)
+    }
+  }, [countWoopSocial, shownClips])
+  const remaining = publishCount?.clips === shownClips ? publishCount.remaining : null
 
   // Every clip under the current format filter that isn't starred yet, into
   // the same folder single exports use. Exporting stars them.
@@ -400,10 +434,18 @@ export default function ClipStudio({
                 <button
                   className="btn-ghost !py-1 !px-3 text-xs"
                   onClick={() => setPublishing(true)}
-                  disabled={shownClips.length === 0}
-                  title={`Publish the ${shownClips.length} clip${shownClips.length === 1 ? '' : 's'} shown here to your social accounts`}
+                  disabled={shownClips.length === 0 || (countWoopSocial && remaining === 0)}
+                  title={countWoopSocial
+                    ? 'Clips still to send to your connected WoopSocial platforms'
+                    : `Publish the ${shownClips.length} clip${shownClips.length === 1 ? '' : 's'} shown here to your social accounts`}
                 >
-                  {`Publish all (${shownClips.length}) ↗`}
+                  {countWoopSocial
+                    ? remaining === 0
+                      ? 'No clips left to publish'
+                      : remaining === null
+                        ? 'Publish clips ↗'
+                        : `Publish remaining (${remaining}) ↗`
+                    : `Publish all (${shownClips.length}) ↗`}
                 </button>
                 <button
                   className="btn-ghost !py-1 !px-3 text-xs"

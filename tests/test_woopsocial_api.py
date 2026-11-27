@@ -254,6 +254,45 @@ def _ready(client, monkeypatch):
     )
 
 
+def test_batch_history_and_publish_skip_covered_destinations(client, monkeypatch, tmp_path):
+    from publish import uploadpost as up
+    from publish import woopsocial as ws
+
+    _ready(client, monkeypatch)
+    covered, partial = _clips(client, tmp_path, 2)
+    d = StateDB(client.db_path)
+    for clip_id, platform, state in (
+        (covered, "youtube", "published"),
+        (covered, "tiktok", "queued"),
+        (partial, "youtube", "processing"),
+        (partial, "tiktok", "failed"),
+    ):
+        d.record_clip_publish(clip_id, platform, {"provider": "woopsocial", "state": state})
+    d.close()
+
+    history = client.post("/woopsocial/batch/history", json={"clip_ids": [covered, partial]})
+    assert history.status_code == 200
+    assert history.json() == {"sent": {str(covered): ["tiktok", "youtube"], str(partial): ["youtube"]}}
+
+    sent = []
+
+    def fake_start(self, video, *, platforms, **kwargs):
+        sent.append(platforms)
+        return up.FanOutResult(
+            request_id="p", outcomes=[up.PlatformOutcome(platform=p) for p in platforms]
+        )
+
+    monkeypatch.setattr(ws.WoopSocialPublisher, "start", fake_start)
+    got = client.post(
+        "/woopsocial/batch",
+        json={"clip_ids": [covered, partial], "platforms": ["youtube", "tiktok"],
+              "skip_already_sent": True},
+    )
+    assert got.status_code == 200
+    assert sent == [["tiktok"]]
+    assert got.json()["skipped"] == [{"clip_id": covered, "reason": "already sent"}]
+
+
 def test_a_batch_schedules_one_clip_per_day(client, monkeypatch, tmp_path):
     """The point of this: a video's clips become a posting calendar."""
     from datetime import datetime

@@ -42,11 +42,11 @@ export default function PublishAllDialog({
   const [perDay, setPerDay] = useState(5)
   const [gapHours, setGapHours] = useState(1)
   const [spread, setSpread] = useState(true)
-  // Clips left out entirely, and clip -> platforms it should skip. Everything
-  // starts included, so the common case costs nothing and only the exceptions
-  // are work.
+  // Manual exclusions are separate from WoopSocial's publish history.
   const [dropped, setDropped] = useState<Set<number>>(new Set())
   const [excluded, setExcluded] = useState<Record<number, string[]>>({})
+  const [sent, setSent] = useState<Record<number, string[]> | null>(null)
+  const [historyError, setHistoryError] = useState('')
   // How much is already spoken for. A new batch queues behind it, so the
   // estimate has to as well or it promises a date that cannot happen.
   const [queued, setQueued] = useState(0)
@@ -59,6 +59,26 @@ export default function PublishAllDialog({
       ? { connections: api.woopSocialConnections, batch: api.woopSocialBatch }
       : { connections: api.uploadPostConnections, batch: api.uploadPostBatch }
   const usable = platformsFor(provider)
+  const clipIds = clips.map((c) => c.id).join(',')
+  const historyReady = provider !== 'woopsocial' || sent !== null
+
+  useEffect(() => {
+    if (provider !== 'woopsocial') return
+    let current = true
+    setSent(null)
+    setHistoryError('')
+    api
+      .woopSocialBatchHistory(clipIds ? clipIds.split(',').map(Number) : [])
+      .then((got) => {
+        if (current) setSent(got.sent)
+      })
+      .catch(() => {
+        if (current) setHistoryError(t('Could not check publish history. Close this dialog and try again.'))
+      })
+    return () => {
+      current = false
+    }
+  }, [provider, clipIds])
 
   useEffect(() => {
     if (provider !== 'woopsocial') return
@@ -92,10 +112,14 @@ export default function PublishAllDialog({
     setPlatforms((c) => (c.includes(id) ? c.filter((p) => p !== id) : [...c, id]))
 
   const single = clips.length === 1
-  const chosen = clips.filter((c) => !dropped.has(c.id))
+  const wasSent = (id: number, platform: string): boolean => sent?.[id]?.includes(platform) ?? false
+  const alreadyCovered = (id: number): boolean =>
+    platforms.length > 0 && platforms.every((p) => wasSent(id, p))
+  const eligible = clips.filter((c) => !alreadyCovered(c.id))
+  const chosen = eligible.filter((c) => !dropped.has(c.id))
   /** Platforms this clip will actually go to. */
   const going = (id: number): string[] =>
-    platforms.filter((p) => !(excluded[id] || []).includes(p))
+    platforms.filter((p) => !wasSent(id, p) && !(excluded[id] || []).includes(p))
   const posts = chosen.reduce((n, c) => n + going(c.id).length, 0)
   // Only clips with somewhere left to go: one excluded from everything is not
   // a post, and must not take a slot out of the day's budget either.
@@ -133,14 +157,14 @@ export default function PublishAllDialog({
     })
 
   const run = async (): Promise<void> => {
-    if (busy || !platforms.length || !sending.length) return
+    if (busy || !historyReady || !platforms.length || !sending.length) return
     setBusy(true)
     setError('')
     try {
       // Only the exceptions travel, and only for clips being sent.
       const exclude: Record<string, string[]> = {}
       for (const c of sending) {
-        const off = excluded[c.id] || []
+        const off = platforms.filter((p) => !going(c.id).includes(p))
         if (off.length) exclude[String(c.id)] = off
       }
       // Only WoopSocial understands a daily budget; Upload-Post's batch has
@@ -150,7 +174,7 @@ export default function PublishAllDialog({
       // respected instead of silently abandoned.
       const daily =
         provider === 'woopsocial'
-          ? { per_day: spread ? perDay : 0, gap_hours: gapHours, exclude }
+          ? { per_day: spread ? perDay : 0, gap_hours: gapHours, exclude, skip_already_sent: true }
           : { every_hours: spread ? 24 / Math.max(1, perDay) : 0 }
       const got = await backend.batch({
         clip_ids: sending.map((c) => c.id),
@@ -180,7 +204,7 @@ export default function PublishAllDialog({
       >
         <div>
           <h3 className="font-semibold text-lg">
-            {single ? t('Publish this clip') : `${t('Publish')} ${clips.length} ${t('clips')}`}
+            {single ? t('Publish this clip') : t('Publish clips')}
           </h3>
           <p className="text-xs text-muted mt-1">
             {t('Each clip is uploaded once and sent to every platform you pick, through your')}{' '}
@@ -284,30 +308,41 @@ export default function PublishAllDialog({
               )}
             </div>
 
-            {/* Which clip goes where. Pointless for a single clip, and the
-                exceptions are the only interesting part, so everything starts
-                on and a click is what takes something away. */}
+            {provider === 'woopsocial' && (
+              <p className={`text-xs ${historyError ? 'text-error' : 'text-muted'}`}>
+                {historyError || (!historyReady
+                  ? t('Checking publish history…')
+                  : t('Already published or in-progress posts are automatically left out.'))}
+              </p>
+            )}
+            {/* Which clip goes where. */}
             {!single && platforms.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <p className="label">{t('Clips')}</p>
                   <button
                     className="text-xs text-muted hover:text-accent"
+                    disabled={!eligible.length}
                     onClick={() =>
-                      setDropped((c) => (c.size ? new Set() : new Set(clips.map((x) => x.id))))
+                      setDropped(chosen.length < eligible.length
+                        ? new Set()
+                        : new Set(eligible.map((x) => x.id)))
                     }
                   >
-                    {dropped.size ? t('Select all') : t('Select none')}
+                    {chosen.length < eligible.length ? t('Select all') : t('Select none')}
                   </button>
                 </div>
                 <div className="max-h-48 overflow-y-auto border border-raised rounded-lg divide-y divide-raised">
                   {clips.map((c) => {
-                    const on = !dropped.has(c.id)
+                    const covered = alreadyCovered(c.id)
+                    const on = !covered && !dropped.has(c.id)
                     return (
                       <div key={c.id} className="flex items-center gap-2 px-2 py-1.5">
                         <input
                           type="checkbox"
                           checked={on}
+                          disabled={covered}
+                          title={covered ? t('Already published or in progress') : undefined}
                           onChange={() => toggleClip(c.id)}
                           aria-label={`Include clip ${c.id}`}
                         />
@@ -319,14 +354,17 @@ export default function PublishAllDialog({
                         </span>
                         <span className="flex gap-1 shrink-0">
                           {platforms.map((p) => {
+                            const alreadySent = wasSent(c.id, p)
                             const lit = on && going(c.id).includes(p)
                             return (
                               <button
                                 key={p}
-                                disabled={!on}
+                                disabled={!on || alreadySent}
                                 onClick={() => togglePlatformFor(c.id, p)}
                                 aria-pressed={lit}
-                                title={`${platformLabel(p)}${lit ? '' : ` - ${t('skipped')}`}`}
+                                title={`${platformLabel(p)}${alreadySent
+                                  ? ` - ${t('Already published or in progress')}`
+                                  : lit ? '' : ` - ${t('skipped')}`}`}
                                 className={`px-1.5 py-0.5 rounded text-[10px] border ${
                                   lit
                                     ? 'border-accent bg-accent/15 text-ink'
@@ -367,6 +405,11 @@ export default function PublishAllDialog({
                   {t('already queued.')}
                 </p>
               )}
+              {provider === 'woopsocial' && (
+                <p className="text-muted">
+                  {t('Clips over 100 MB are compressed before upload. Originals are kept.')}
+                </p>
+              )}
               <p className="text-muted">{t('Uploads cannot be taken back.')}</p>
             </div>
 
@@ -378,7 +421,7 @@ export default function PublishAllDialog({
               </button>
               <button
                 className="btn-accent flex-1 !py-2"
-                disabled={busy || !platforms.length || !sending.length}
+                disabled={busy || !historyReady || !platforms.length || !sending.length}
                 onClick={() => void run()}
               >
                 {busy

@@ -261,9 +261,9 @@ def schedule_times(db, count: int, *, per_day: int, gap_hours: float = 1,
 ALIVE = ("queued", "processing", "published", "sending")
 
 # How long a post may sit at "sending" before it is treated as interrupted.
-# Longer than the upload and create timeouts together can run, so a slow send
-# that is still in progress is never mistaken for one that died.
-STALE_SENDING_SECONDS = 20 * 60
+# Allow for local compression as well as the upload and post requests before
+# treating a slow send as interrupted.
+STALE_SENDING_SECONDS = 45 * 60
 
 
 def already_sent(db, clip, platforms: list[str]) -> set[str]:

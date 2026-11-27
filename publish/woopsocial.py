@@ -21,13 +21,17 @@ Stdlib only, like the rest of `publish/`.
 """
 
 import json
+import math
 import re
+import subprocess
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
+from core import binaries
 from publish.errors import (
     AuthRequired,
     NotConnected,
@@ -45,7 +49,48 @@ UPLOAD_TIMEOUT = 900
 
 # The single-request upload endpoint is documented up to 100 MB; past that
 # their chunked upload-session flow is required. Most clips are well under.
-SINGLE_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
+SINGLE_UPLOAD_MAX_BYTES = 100_000_000
+
+
+def _compress_for_upload(video: Path, output: Path, max_bytes: int) -> None:
+    """Encode the entire clip, with headroom for audio and MP4 overhead."""
+    failure = "Could not compress this clip to WoopSocial's 100 MB limit."
+    options = {"capture_output": True, "check": True,
+               "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+    try:
+        probe = subprocess.run(
+            [binaries.ffprobe(), "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(video)],
+            timeout=30, **options,
+        )
+        duration = float(probe.stdout)
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError("invalid duration")
+        # Let short clips retain more quality; for long clips leave room for
+        # audio without letting it consume most of the available bits.
+        budget = int(max_bytes * 0.95 * 8 / duration)
+        for _ in range(3):
+            audio = min(128_000, max(24_000, budget // 8))
+            bitrate = budget - audio
+            if bitrate < 16_000:
+                break
+            subprocess.run(
+                [binaries.ffmpeg(), "-nostdin", "-v", "error", "-y", "-i", str(video),
+                 "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264",
+                 "-preset", "fast", "-pix_fmt", "yuv420p", "-b:v", str(bitrate),
+                 "-maxrate", str(bitrate), "-bufsize", str(bitrate * 2),
+                 "-c:a", "aac", "-b:a", str(audio), "-movflags", "+faststart", str(output)],
+                timeout=180, **options,
+            )
+            size = output.stat().st_size
+            if 0 < size <= max_bytes:
+                return
+            if not size:
+                break
+            budget = int(budget * min(0.85, max_bytes / size * 0.9))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise WoopSocialError(failure) from e
+    raise WoopSocialError(failure)
 
 # Their platform identifiers are upper case. Mapped to the same lower-case
 # names Clips Kitty uses everywhere else, so the UI and the database do not
@@ -254,12 +299,14 @@ class WoopSocialClient:
 
         Step one of two: a post references media rather than carrying it.
         """
-        size = video.stat().st_size
-        if size > SINGLE_UPLOAD_MAX_BYTES:
-            raise WoopSocialError(
-                f"That clip is {size // (1024 * 1024)} MB. WoopSocial takes up to "
-                "100 MB in one piece — shorten the clip or lower the quality."
-            )
+        if video.stat().st_size <= SINGLE_UPLOAD_MAX_BYTES:
+            return self._upload_media_file(video, project_id)
+        with tempfile.TemporaryDirectory(prefix="clips-kitty-woopsocial-") as folder:
+            compressed = Path(folder) / "clip.mp4"
+            _compress_for_upload(video, compressed, SINGLE_UPLOAD_MAX_BYTES)
+            return self._upload_media_file(compressed, project_id)
+
+    def _upload_media_file(self, video: Path, project_id: str) -> str:
         got = self._request(
             "POST",
             "/media",

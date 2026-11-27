@@ -818,6 +818,11 @@ export const api = {
     }),
   refreshWoopSocial: (postId: string) =>
     request<FanOut>(`/woopsocial/refresh/${encodeURIComponent(postId)}`, { method: 'POST' }),
+  woopSocialBatchHistory: (clipIds: number[]) =>
+    request<{ sent: Record<number, string[]> }>('/woopsocial/batch/history', {
+      method: 'POST',
+      body: JSON.stringify({ clip_ids: clipIds })
+    }),
   /** Several clips through WoopSocial, spaced by their own scheduler so a
    *  run lasting days survives the app being closed. */
   woopSocialBatch: (body: {
@@ -833,6 +838,7 @@ export const api = {
     /** Clip id to the platforms it should skip, for the handful a stricter
      *  platform should not get. */
     exclude?: Record<string, string[]>
+    skip_already_sent?: boolean
     /** Added to every clip in the run, on top of each clip's own. */
     hashtags?: string[]
   }) =>
