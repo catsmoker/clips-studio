@@ -55,6 +55,11 @@ interface Window {
     /** Opens an allow-listed URL in the user's browser. Resolves false if
      *  the main process refused it. */
     openExternal: (url: string) => Promise<boolean>
+    /** Opens the publishing backend in the user's browser. Separate from
+     *  openExternal because the address is the creator's own instance, not a
+     *  known host: the main process checks it against the backend it started.
+     *  Absent in a preload older than the renderer. */
+    openPublishing?: (url: string) => Promise<boolean>
     /** The session secret for the engine's plugin-manager routes (an
      *  X-Clips-Kitty-Session header). Absent in the browser shim and in a
      *  preload older than the renderer. */

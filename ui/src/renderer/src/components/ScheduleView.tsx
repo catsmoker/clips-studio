@@ -41,7 +41,7 @@ export default function ScheduleView({ onClose }: { onClose: () => void }): JSX.
 
   const load = async (): Promise<void> => {
     try {
-      const got = await api.woopSocialSchedule()
+      const got = await api.postizSchedule()
       setPosts(got.posts)
     } catch {
       /* provider off or no key: an empty schedule is the honest answer */
@@ -59,7 +59,7 @@ export default function ScheduleView({ onClose }: { onClose: () => void }): JSX.
     setBusy(true)
     setNote('')
     try {
-      const got = await api.woopSocialRefresh()
+      const got = await api.postizRefresh()
       setNote(
         got.checked === 0
           ? t('Nothing is waiting.')
@@ -146,7 +146,7 @@ export default function ScheduleView({ onClose }: { onClose: () => void }): JSX.
         {failed > 0 && (
           <p className="text-xs text-warn">
             {t(
-              'Failed posts are usually the daily limit: WoopSocial allows five YouTube posts a day. Publish the rest with a daily budget rather than all at once.'
+              'Failed posts are usually the daily limit: YouTube allows about five uploads a day. Publish the rest with a daily budget rather than all at once.'
             )}
           </p>
         )}

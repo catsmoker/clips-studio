@@ -15,6 +15,7 @@ import {
   platformsFor,
   PROVIDER_LABEL,
   type PlatformRow,
+  type PostizStatus,
   type Provider,
   type UploadPostStatus
 } from '../lib/uploadpost'
@@ -40,7 +41,9 @@ export default function UploadPostPanel({
   onSwitchProvider
 }: {
   clip: Clip
-  status: UploadPostStatus
+  /** Either provider's status: both answer `enabled`, `has_key`, `platforms`
+   *  and `common_description`, which is all this panel reads. */
+  status: UploadPostStatus | PostizStatus
   provider: Provider
   /** True when the other provider is also set up, so switching is offered. */
   otherAvailable: boolean
@@ -60,16 +63,17 @@ export default function UploadPostPanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [caps, setCaps] = useState<Capabilities | null>(null)
-  // WoopSocial reaches eight of the nine; Upload-Post all of them.
+  // The self-hosted backend covers the same nine; Upload-Post adds thumbnails
+  // and first comments on top.
   const usable = platformsFor(provider)
   // One place that knows which provider's routes to call, so nothing below
   // has to branch on it.
   const backend =
-    provider === 'woopsocial'
+    provider === 'postiz'
       ? {
-          connections: api.woopSocialConnections,
-          publish: api.woopSocialPublish,
-          refresh: api.refreshWoopSocial,
+          connections: api.postizConnections,
+          publish: api.postizPublish,
+          refresh: api.refreshPostiz,
           retry: null
         }
       : {
@@ -112,11 +116,12 @@ export default function UploadPostPanel({
       .connections()
       .then((got) => {
         if (!alive.current) return
-        setConnected(got.connected)
+        const ids = 'publishable' in got ? got.publishable : got.connected
+        setConnected(ids)
         // Default to everything they have actually linked. The common case
         // is "put this everywhere", so that is what is pre-selected.
-        if (got.connected.length) {
-          setPlatforms(got.connected.filter((p) => usable.some((x) => x.id === p)))
+        if (ids.length) {
+          setPlatforms(ids.filter((p) => usable.some((x) => x.id === p)))
         }
       })
       .catch(() => {
@@ -170,7 +175,7 @@ export default function UploadPostPanel({
         title: title.trim(),
         description,
         tags,
-        // Upload-Post only; WoopSocial's API takes neither.
+        // Upload-Post only; the self-hosted API takes neither.
         ...(provider === 'uploadpost'
           ? { first_comment: firstComment, thumbnail: useThumbnail, add_to_queue: when === 'queue' }
           : {}),
@@ -209,7 +214,7 @@ export default function UploadPostPanel({
     }
   }
 
-  // WoopSocial has no posting queue, so a selection left over from
+  // The self-hosted backend has no posting queue, so a selection left over from
   // Upload-Post would silently mean "publish now".
   useEffect(() => {
     if (provider !== 'uploadpost' && when === 'queue') setWhen('now')
@@ -261,7 +266,7 @@ export default function UploadPostPanel({
       {otherAvailable && (
         <div className="flex items-center gap-2 text-xs">
           <span className="label">{t('Through')}</span>
-          {(['woopsocial', 'uploadpost'] as const).map((p) => (
+          {(['postiz', 'uploadpost'] as const).map((p) => (
             <button
               key={p}
               onClick={() => onSwitchProvider(p)}

@@ -40,8 +40,8 @@ export default function ClipStudio({
   // Publishing is only offered once Upload-Post is switched on AND a key
   // is stored — the same rule the editor tab follows.
   const [publishReady, setPublishReady] = useState(false)
-  // Which provider a batch goes through. WoopSocial when it is set up.
-  const [publishProvider, setPublishProvider] = useState<Provider>('woopsocial')
+  // Which provider a batch goes through. The self-hosted backend when set up.
+  const [publishProvider, setPublishProvider] = useState<Provider>('postiz')
   const [publishing, setPublishing] = useState(false)
   const [clipType, setClipType] = useState<'all' | 'shorts' | 'longform'>('all')
   const [exportingAll, setExportingAll] = useState(false)
@@ -110,14 +110,15 @@ export default function ClipStudio({
 
   useEffect(() => {
     // Either provider makes batch publishing available.
-    Promise.allSettled([api.woopSocialStatus(), api.uploadPostStatus()]).then(
-      ([woop, up]) => {
-        const wsReady =
-          woop.status === 'fulfilled' && Boolean(woop.value.enabled && woop.value.has_key)
+    Promise.allSettled([api.postizStatus(), api.uploadPostStatus()]).then(
+      ([postiz, up]) => {
+        const postizReady =
+          postiz.status === 'fulfilled' &&
+          Boolean(postiz.value.enabled && postiz.value.has_key)
         const upReady =
           up.status === 'fulfilled' && Boolean(up.value.enabled && up.value.has_key)
-        setPublishReady(wsReady || upReady)
-        setPublishProvider(wsReady ? 'woopsocial' : 'uploadpost')
+        setPublishReady(postizReady || upReady)
+        setPublishProvider(postizReady ? 'postiz' : 'uploadpost')
       }
     )
   }, [])
@@ -244,20 +245,20 @@ export default function ClipStudio({
     clips: Clip[]
     remaining: number | null
   } | null>(null)
-  const countWoopSocial = publishReady && publishProvider === 'woopsocial'
+  const countPostiz = publishReady && publishProvider === 'postiz'
   useEffect(() => {
-    if (!countWoopSocial || !shownClips.length) return
+    if (!countPostiz || !shownClips.length) return
     let current = true
     let revision = 0
     const refresh = async (): Promise<void> => {
       const request = ++revision
       try {
         const [history, connections] = await Promise.all([
-          api.woopSocialBatchHistory(shownClips.map((c) => c.id)),
-          api.woopSocialConnections()
+          api.postizBatchHistory(shownClips.map((c) => c.id)),
+          api.postizConnections()
         ])
-        const usable = platformsFor('woopsocial')
-        const connected = connections.connected.filter((p) => usable.some((x) => x.id === p))
+        const usable = platformsFor('postiz')
+        const connected = connections.publishable.filter((p) => usable.some((x) => x.id === p))
         const remaining = connected.length
           ? shownClips.filter((c) => connected.some((p) => !history.sent[c.id]?.includes(p))).length
           : null
@@ -272,7 +273,7 @@ export default function ClipStudio({
       current = false
       window.removeEventListener('focus', refresh)
     }
-  }, [countWoopSocial, shownClips])
+  }, [countPostiz, shownClips])
   const remaining = publishCount?.clips === shownClips ? publishCount.remaining : null
 
   // Every clip under the current format filter that isn't starred yet, into
@@ -434,12 +435,12 @@ export default function ClipStudio({
                 <button
                   className="btn-ghost !py-1 !px-3 text-xs"
                   onClick={() => setPublishing(true)}
-                  disabled={shownClips.length === 0 || (countWoopSocial && remaining === 0)}
-                  title={countWoopSocial
-                    ? 'Clips still to send to your connected WoopSocial platforms'
+                  disabled={shownClips.length === 0 || (countPostiz && remaining === 0)}
+                  title={countPostiz
+                    ? 'Clips still to send to your connected channels'
                     : `Publish the ${shownClips.length} clip${shownClips.length === 1 ? '' : 's'} shown here to your social accounts`}
                 >
-                  {countWoopSocial
+                  {countPostiz
                     ? remaining === 0
                       ? 'No clips left to publish'
                       : remaining === null

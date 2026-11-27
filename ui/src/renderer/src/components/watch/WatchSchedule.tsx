@@ -152,7 +152,7 @@ export default function WatchSchedule({
             </>
           ) : null}
           {t(
-            'Posts never go out all at once. WoopSocial allows about 5 YouTube posts a day on its free plan.'
+            'Posts never go out all at once. YouTube allows about 5 uploads a day, so a burst is spread out.'
           )}
         </p>
       )}

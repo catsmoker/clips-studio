@@ -69,7 +69,7 @@ import EditChat from './EditChat'
 import UploadPostPanel from './UploadPostPanel'
 import YouTubePanel from './YouTubePanel'
 import { rememberYoutubeEnabled, youtubeEnabledSync, type YouTubeStatus } from '../lib/youtube'
-import type { Provider, UploadPostStatus } from '../lib/uploadpost'
+import type { PostizStatus, Provider, UploadPostStatus } from '../lib/uploadpost'
 
 type Tab =
   | 'captions'
@@ -300,17 +300,17 @@ export default function TimelineEditor({
   const [ytEnabled, setYtEnabled] = useState(youtubeEnabledSync())
   const [ytStatus, setYtStatus] = useState<YouTubeStatus | null>(null)
   const [upStatus, setUpStatus] = useState<UploadPostStatus | null>(null)
-  const [wsStatus, setWsStatus] = useState<UploadPostStatus | null>(null)
-  // WoopSocial is the one Clips Kitty leads with; Upload-Post is the
-  // alternative for anyone who needs what it does that WoopSocial does not.
-  const [provider, setProvider] = useState<Provider>('woopsocial')
+  const [postizStatusValue, setPostizStatus] = useState<PostizStatus | null>(null)
+  // The self-hosted backend is the one Clips Kitty leads with; Upload-Post
+  // is the optional paid alternative for anyone who already has it.
+  const [provider, setProvider] = useState<Provider>('postiz')
   // Both, not just the toggle: a tab that can only say 'not connected'
   // is an advertisement rather than a feature.
   const upReady = Boolean(upStatus?.enabled && upStatus?.has_key)
-  const wsReady = Boolean(wsStatus?.enabled && wsStatus?.has_key)
+  const postizReady = Boolean(postizStatusValue?.enabled && postizStatusValue?.has_key)
   // The tab appears if EITHER provider is set up.
-  const publishReady = upReady || wsReady
-  const activeStatus = provider === 'woopsocial' ? wsStatus : upStatus
+  const publishReady = upReady || postizReady
+  const activeStatus = provider === 'postiz' ? postizStatusValue : upStatus
   const [tightening, setTightening] = useState(false)
   const [tightenNote, setTightenNote] = useState('')
 
@@ -1018,8 +1018,8 @@ export default function TimelineEditor({
         // Backend not up, or a build without the route. No tab, no noise.
       })
     api
-      .woopSocialStatus()
-      .then((status) => alive && setWsStatus(status))
+      .postizStatus()
+      .then((status) => alive && setPostizStatus(status))
       .catch(() => {
         /* same */
       })
@@ -1035,10 +1035,10 @@ export default function TimelineEditor({
   }, [ytEnabled])
 
   useEffect(() => {
-    // Land on a provider that is actually set up, preferring WoopSocial.
-    if (wsReady) setProvider('woopsocial')
+    // Land on a provider that is actually set up, preferring the backend.
+    if (postizReady) setProvider('postiz')
     else if (upReady) setProvider('uploadpost')
-  }, [upReady, wsReady])
+  }, [upReady, postizReady])
 
   useEffect(() => {
     if (!publishReady) {
@@ -2185,7 +2185,7 @@ export default function TimelineEditor({
               clip={clip}
               status={activeStatus}
               provider={provider}
-              otherAvailable={upReady && wsReady}
+              otherAvailable={upReady && postizReady}
               onSwitchProvider={setProvider}
             />
           )}

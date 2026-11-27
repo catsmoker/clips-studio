@@ -685,13 +685,13 @@ const EXTERNAL_ALLOWED = [
   // button will do nothing at all and log a refusal rather than failing
   // visibly. This is the trap to check first if a referral link seems dead.
   /^https:\/\/([a-z0-9-]+\.)?upload-post\.com(\/|$|\?)/,
-  // WoopSocial, the second publishing provider: their site, the dashboard
-  // where the API key lives, and the callback each OAuth flow returns to.
-  // The consent screen itself is on the platform's own host, not here.
-  // Endorsely hosts their affiliate signup and would issue a referral link
-  // on that domain, so it is allowed too — otherwise the button is dead.
-  /^https:\/\/([a-z0-9-]+\.)?woopsocial\.com(\/|$|\?)/,
-  /^https:\/\/([a-z0-9-]+\.)?endorsely\.com(\/|$|\?)/,
+  // The self-hosted publishing backend, which is wherever the creator put
+  // it: the local stack is http://localhost:<port>, and a hosted one is on
+  // any https host. Both are opened through 'open-publishing' below, which
+  // checks the address against the backend Clips Kitty is configured with
+  // instead of trusting a fixed host list — a self-hoster's domain is not
+  // knowable ahead of time.
+  /^https:\/\/([a-z0-9-]+\.)?postiz\.com(\/|$|\?)/,
   // Where a published clip actually ended up. Upload-Post returns one URL per
   // platform and the publish panel turns each into an "Open" button; without
   // these the buttons are silently inert. Host-restricted, since the path
@@ -712,6 +712,44 @@ ipcMain.handle('open-external', (_event, url: unknown) => {
   if (typeof url !== 'string') return false
   if (!EXTERNAL_ALLOWED.some((re) => re.test(url))) {
     console.warn(`refused to open external url: ${url}`)
+    return false
+  }
+  void shell.openExternal(url)
+  return true
+})
+
+// The publishing backend is at an address the creator chose, so it cannot be
+// on a fixed host allow-list. Instead the address is checked against the one
+// the backend itself wrote down when it started, plus loopback (the local
+// Docker stack) and Postiz's own domain. A renderer that tried to open
+// anything else is still refused, which is the point of the list above.
+function publishingOrigins(): string[] {
+  const localAppData = process.env.LOCALAPPDATA ?? join(app.getPath('home'), 'AppData', 'Local')
+  const state = join(localAppData, 'Clips Studio', 'data', 'publishing', 'state.json')
+  try {
+    const written = JSON.parse(readFileSync(state, 'utf8')) as { url?: string }
+    if (written?.url) return [new URL(written.url).origin]
+  } catch {
+    // No local stack, or not started yet: only loopback is allowed then.
+  }
+  return []
+}
+
+ipcMain.handle('open-publishing', (_event, url: unknown) => {
+  if (typeof url !== 'string') return false
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return false
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+  const loopback = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(parsed.host)
+  const known =
+    publishingOrigins().includes(parsed.origin) ||
+    /^([a-z0-9-]+\.)?postiz\.com$/.test(parsed.hostname)
+  if (!loopback && !known) {
+    console.warn(`refused to open publishing instance: ${url}`)
     return false
   }
   void shell.openExternal(url)

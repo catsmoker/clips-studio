@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText } from '../../lib/api'
 import type { Watch, WatchPublish } from '../../lib/types'
-import { platformLabel, WOOPSOCIAL_PLATFORMS } from '../../lib/uploadpost'
+import { platformLabel, POSTIZ_PLATFORMS } from '../../lib/uploadpost'
 import { t } from '../../lib/i18n'
 import WatchPlatformOptions, { type PlatformOverrides } from './WatchPlatformOptions'
 import WatchSchedule, { type ScheduleValue } from './WatchSchedule'
 
-/** Whether WoopSocial can publish, and which accounts it has. Null while
+/** Whether the publishing backend can publish, and which accounts it has. Null while
  *  loading. Shared by the add form and each channel's settings, so both offer
  *  the same platforms. */
 export function useWoopAccounts(): { ready: boolean; connected: string[] } | null {
@@ -15,9 +15,9 @@ export function useWoopAccounts(): { ready: boolean; connected: string[] } | nul
     let live = true
     const load = async (): Promise<void> => {
       try {
-        const status = await api.woopSocialStatus()
+        const status = await api.postizStatus()
         const ready = status.enabled && status.has_key
-        const connected = ready ? (await api.woopSocialConnections()).connected : []
+        const connected = ready ? (await api.postizConnections()).publishable : []
         if (live) setWoop({ ready, connected })
       } catch {
         if (live) setWoop({ ready: false, connected: [] })
@@ -52,7 +52,7 @@ const BACKLOG: { id: Watch['backlog']; label: string }[] = [
  *
  *  Configured once per channel, so nobody fills in a publish form for every
  *  video. The platforms offered are the ones actually connected to
- *  WoopSocial, not a fixed list: a box for an account that is not there would
+ *  the backend, not a fixed list: a box for an account that is not there would
  *  only produce a "skipped" row later. */
 export default function WatchPublishSettings({
   watch,
@@ -86,7 +86,7 @@ export default function WatchPublishSettings({
 
   // Connected accounts, plus anything already chosen that has since been
   // disconnected, so a stale choice stays visible and can be unticked.
-  const offered = WOOPSOCIAL_PLATFORMS.filter(
+  const offered = POSTIZ_PLATFORMS.filter(
     (id) => woop?.connected.includes(id) || platforms.includes(id)
   )
 
@@ -161,7 +161,7 @@ export default function WatchPublishSettings({
         <>
           {woop && !woop.ready ? (
             <div className="text-sm text-warn flex items-center gap-3 flex-wrap">
-              {t('Publishing goes through WoopSocial, which is not set up yet.')}
+              {t('Publishing goes through the self-hosted backend, which is not set up yet.')}
               <button
                 className="btn-ghost !px-2 !py-1 text-xs"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-settings'))}
@@ -176,7 +176,7 @@ export default function WatchPublishSettings({
                 <p className="text-sm text-muted">{t('Loading…')}</p>
               ) : offered.length === 0 ? (
                 <p className="text-sm text-muted">
-                  {t('No accounts are connected to WoopSocial yet. Connect them in Settings.')}
+                  {t('No accounts are connected to the publishing backend yet. Connect them in Settings.')}
                 </p>
               ) : (
                 <div className="flex gap-x-5 gap-y-2 flex-wrap">

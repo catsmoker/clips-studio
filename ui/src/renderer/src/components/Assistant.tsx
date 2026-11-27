@@ -208,7 +208,7 @@ export default function Assistant(): JSX.Element | null {
           hashtags?: string[]
         }
         setSchedule(
-          p.provider === 'woopsocial'
+          p.provider === 'postiz'
             ? {
                 platforms: p.platforms || ['youtube'],
                 every_hours: p.every_hours || 0,
@@ -238,7 +238,7 @@ export default function Assistant(): JSX.Element | null {
       if (schedule) {
         // Everything the plan showed, so what is sent is what was agreed:
         // the daily budget, and the hashtags, which used to be dropped here.
-        const res = await api.woopSocialBatch({
+        const res = await api.postizBatch({
           clip_ids: plan.map((i) => i.clip_id),
           platforms: schedule.platforms,
           every_hours: schedule.every_hours,

@@ -161,11 +161,14 @@ export function describeState(row: PlatformRow): string {
   }
 }
 
-/** Which service delivers a publish. Both are bring-your-own-key and both
- *  reach the same platforms; a creator uses whichever they have an account
- *  with. Upload-Post covers more destinations; WoopSocial's free tier
- *  connects two accounts, with about five YouTube posts a day. */
-export type Provider = 'uploadpost' | 'woopsocial'
+/** Which service delivers a publish.
+ *
+ *  `postiz` is a Postiz instance the creator runs (or points at): open source,
+ *  free, unlimited accounts and posts, no subscription and no credits. It is
+ *  the one Clips Kitty leads with. `uploadpost` is kept for anyone already
+ *  paying for it - it covers thumbnails and first comments, and it is never
+ *  required. */
+export type Provider = 'postiz' | 'uploadpost'
 
 export type ProviderStatus = {
   enabled: boolean
@@ -177,25 +180,92 @@ export type ProviderStatus = {
   storage: string
 }
 
-/** WoopSocial reaches eight of the nine; it has no Bluesky. */
-export const WOOPSOCIAL_PLATFORMS = [
+/** What Postiz can take a vertical video for, in the order Clips Kitty offers
+ *  them. Mirrors VIDEO_PLATFORMS in publish/postiz.py: a destination the
+ *  backend cannot publish a clip to is not shown at all. */
+export const POSTIZ_PLATFORMS = [
   'youtube',
-  'tiktok',
   'instagram',
   'facebook',
+  'tiktok',
   'x',
   'threads',
+  'bluesky',
   'linkedin',
   'pinterest'
 ]
 
 export function platformsFor(provider: Provider): typeof PLATFORMS {
-  return provider === 'woopsocial'
-    ? PLATFORMS.filter((p) => WOOPSOCIAL_PLATFORMS.includes(p.id))
+  return provider === 'postiz'
+    ? PLATFORMS.filter((p) => POSTIZ_PLATFORMS.includes(p.id))
     : PLATFORMS
 }
 
 export const PROVIDER_LABEL: Record<Provider, string> = {
-  uploadpost: 'Upload-Post',
-  woopsocial: 'WoopSocial'
+  postiz: 'Self-hosted (Postiz)',
+  uploadpost: 'Upload-Post'
+}
+
+/** One connected channel inside Postiz, normalised by the engine. */
+export type PostizConnection = {
+  id: string
+  name: string
+  identifier: string
+  /** Empty when Postiz knows the platform but Clips Kitty does not publish
+   *  video there, so the account can be shown with a reason instead of
+   *  vanishing. */
+  platform: string
+  profile: string
+  picture: string
+  disabled: boolean
+  customer: string
+}
+
+/** What /postiz/status answers. The key itself is never in it. */
+export type PostizStatus = {
+  enabled: boolean
+  has_key: boolean
+  key_tail: string
+  base_url: string
+  instance: string
+  accounts: Record<string, string>
+  platforms: string[]
+  common_description: string
+  max_upload_mb: number
+  last_seen_at: string
+  last_seen_name: string
+  storage: string
+}
+
+/** What /postiz/test answers: is the instance there, and does it know us. */
+export type PostizHealth = {
+  reachable: boolean
+  authorised: boolean
+  base_url: string
+  accounts: number
+  platforms: string[]
+  last_seen_at: string
+  last_seen_name: string
+  error: string
+}
+
+/** The local Docker stack. `docker`/`compose`/`engine_running` say whether it
+ *  can run at all, and `install_hint` says what to do when it cannot. */
+export type BackendStatus = {
+  configured: boolean
+  dir: string
+  port: number
+  url: string
+  registration: string
+  running: boolean
+  containers: { name: string; state: string; status: string }[]
+  started_at: string
+  last_error: string
+  docker: boolean
+  docker_version: string
+  compose: boolean
+  engine_running: boolean
+  engine_error: string
+  install_hint: string
+  job?: { state: string; started_at: string; error: string; result?: Record<string, unknown> }
 }

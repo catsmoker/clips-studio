@@ -1,8 +1,9 @@
 import { platformLabel } from '../../lib/uploadpost'
 import { t } from '../../lib/i18n'
 
-/** Per-platform values, as WoopSocial's post body takes them (see build_post
- *  in publish/woopsocial.py). Strings and booleans, keyed by platform. */
+/** Per-platform values, as the publishing backend takes them (see
+ *  build_settings in publish/postiz.py). Strings and booleans, keyed by
+ *  platform. */
 export type PlatformOverrides = Record<string, Record<string, string | boolean>>
 
 type Choice = { value: string; label: string }
@@ -13,7 +14,7 @@ const YOUTUBE_PRIVACY: Choice[] = [
   { value: 'private', label: 'Private' }
 ]
 
-// WoopSocial's own enums, checked against their create-post schema. Only the
+// Postiz's own enums, checked against its documented create-post schema. Only the
 // kinds a vertical video can be are offered.
 const TIKTOK_PRIVACY: Choice[] = [
   { value: 'PUBLIC_TO_EVERYONE', label: 'Everyone' },
@@ -33,7 +34,7 @@ const FACEBOOK_TYPE: Choice[] = [
 
 /** The settings each chosen platform takes, set once for every post from a
  *  watched channel. Only the platforms ticked are shown, and every field
- *  starts at what WoopSocial would use anyway, so leaving this alone changes
+ *  starts at what Postiz would use anyway, so leaving this alone changes
  *  nothing. */
 export default function WatchPlatformOptions({
   platforms,

@@ -36,13 +36,13 @@ export default function PublishAllDialog({
 }): JSX.Element {
   const [platforms, setPlatforms] = useState<string[]>([])
   const [connected, setConnected] = useState<string[]>([])
-  // A DAILY budget, because that is the shape posting limits take: WoopSocial
+  // A DAILY budget, because that is the shape posting limits take: YouTube
   // allows five YouTube posts a day, and sending 37 at once failed 32 of them.
   // One flat interval could not say "five a day, an hour apart" at all.
   const [perDay, setPerDay] = useState(5)
   const [gapHours, setGapHours] = useState(1)
   const [spread, setSpread] = useState(true)
-  // Manual exclusions are separate from WoopSocial's publish history.
+  // Manual exclusions are separate from the backend's publish history.
   const [dropped, setDropped] = useState<Set<number>>(new Set())
   const [excluded, setExcluded] = useState<Record<number, string[]>>({})
   const [sent, setSent] = useState<Record<number, string[]> | null>(null)
@@ -55,20 +55,20 @@ export default function PublishAllDialog({
   const [done, setDone] = useState<{ started: number; skipped: { clip_id: number; reason: string }[] } | null>(null)
 
   const backend =
-    provider === 'woopsocial'
-      ? { connections: api.woopSocialConnections, batch: api.woopSocialBatch }
+    provider === 'postiz'
+      ? { connections: api.postizConnections, batch: api.postizBatch }
       : { connections: api.uploadPostConnections, batch: api.uploadPostBatch }
   const usable = platformsFor(provider)
   const clipIds = clips.map((c) => c.id).join(',')
-  const historyReady = provider !== 'woopsocial' || sent !== null
+  const historyReady = provider !== 'postiz' || sent !== null
 
   useEffect(() => {
-    if (provider !== 'woopsocial') return
+    if (provider !== 'postiz') return
     let current = true
     setSent(null)
     setHistoryError('')
     api
-      .woopSocialBatchHistory(clipIds ? clipIds.split(',').map(Number) : [])
+      .postizBatchHistory(clipIds ? clipIds.split(',').map(Number) : [])
       .then((got) => {
         if (current) setSent(got.sent)
       })
@@ -81,9 +81,9 @@ export default function PublishAllDialog({
   }, [provider, clipIds])
 
   useEffect(() => {
-    if (provider !== 'woopsocial') return
+    if (provider !== 'postiz') return
     api
-      .woopSocialSchedule()
+      .postizSchedule()
       .then((got) =>
         setQueued(
           got.posts.filter(
@@ -100,8 +100,9 @@ export default function PublishAllDialog({
     backend
       .connections()
       .then((got) => {
-        setConnected(got.connected)
-        setPlatforms(got.connected.filter((p) => usable.some((x) => x.id === p)))
+        const ids = 'publishable' in got ? got.publishable : got.connected
+        setConnected(ids)
+        setPlatforms(ids.filter((p) => usable.some((x) => x.id === p)))
       })
       .catch(() => {
         /* not connected yet; the picker still works */
@@ -167,13 +168,13 @@ export default function PublishAllDialog({
         const off = platforms.filter((p) => !going(c.id).includes(p))
         if (off.length) exclude[String(c.id)] = off
       }
-      // Only WoopSocial understands a daily budget; Upload-Post's batch has
+      // Only the self-hosted backend understands a daily budget; Upload-Post's batch has
       // its own loop and would accept per_day and then ignore it, firing
       // everything at once. For that provider the budget becomes the nearest
       // flat interval it does honour, so the daily ceiling is still roughly
       // respected instead of silently abandoned.
       const daily =
-        provider === 'woopsocial'
+        provider === 'postiz'
           ? { per_day: spread ? perDay : 0, gap_hours: gapHours, exclude, skip_already_sent: true }
           : { every_hours: spread ? 24 / Math.max(1, perDay) : 0 }
       const got = await backend.batch({
@@ -308,7 +309,7 @@ export default function PublishAllDialog({
               )}
             </div>
 
-            {provider === 'woopsocial' && (
+            {provider === 'postiz' && (
               <p className={`text-xs ${historyError ? 'text-error' : 'text-muted'}`}>
                 {historyError || (!historyReady
                   ? t('Checking publish history…')
@@ -405,7 +406,7 @@ export default function PublishAllDialog({
                   {t('already queued.')}
                 </p>
               )}
-              {provider === 'woopsocial' && (
+              {provider === 'postiz' && (
                 <p className="text-muted">
                   {t('Clips over 100 MB are compressed before upload. Originals are kept.')}
                 </p>

@@ -34,6 +34,10 @@ contextBridge.exposeInMainWorld('studio', {
   // hosts are permitted, so this cannot be used to launch arbitrary URLs.
   openExternal: (url: string): Promise<boolean> =>
     ipcRenderer.invoke('open-external', url),
+  // The creator's own publishing instance: allowed because the backend wrote
+  // the address down, not because it is on a host list.
+  openPublishing: (url: string): Promise<boolean> =>
+    ipcRenderer.invoke('open-publishing', url),
   // The session secret the engine's plugin-manager routes ask for, in an
   // X-Clips-Kitty-Session header. Given only to this app's own pages.
   pluginSession: (): Promise<string> => ipcRenderer.invoke('plugin-session'),

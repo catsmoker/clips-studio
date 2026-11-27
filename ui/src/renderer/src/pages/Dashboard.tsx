@@ -109,9 +109,6 @@ export default function Dashboard({
   const [promoH, setPromoH] = useState(0)
   const [videosFloor, setVideosFloor] = useState(VIDEOS_FLOOR_FALLBACK)
   const [stacked, setStacked] = useState(false)
-  // The publishing referral, if one has been configured. Empty means the
-  // call to action does not exist rather than pointing nowhere.
-  const [publishUrl, setPublishUrl] = useState('')
   // Only watch while something is actually in flight, so an idle Dashboard
   // never polls.
   const busy = videos.some((v) => v.status !== 'done' && v.status !== 'failed')
@@ -134,15 +131,6 @@ export default function Dashboard({
 
   useEffect(() => {
     refresh()
-  }, [])
-
-  useEffect(() => {
-    api
-      .woopSocialStatus()
-      .then((s) => setPublishUrl(s.affiliate_url || ''))
-      .catch(() => {
-        /* backend not up, or an older build: no call to action */
-      })
   }, [])
 
   useEffect(() => {
@@ -405,7 +393,7 @@ export default function Dashboard({
   // The rest of what the header observer cannot see: the first rows
   // arriving, and the first pass once the pool has reported its height.
   // Before paint, so the cap is already right the first time it is drawn.
-  useLayoutEffect(remeasure, [shown.length, poolH, publishUrl, shownAssistantH, expanded])
+  useLayoutEffect(remeasure, [shown.length, poolH, shownAssistantH, expanded])
 
   return (
     <div className="h-full flex flex-col p-6 gap-4">
@@ -634,69 +622,8 @@ export default function Dashboard({
             started the next half dark, so the seam down the middle read as
             two different colours. */}
         <div ref={promoRef} className="shrink-0 grid gap-4 md:grid-cols-2 items-stretch">
-          {publishUrl && (
-            <div className="card bg-accent/20 border border-accent/40 !py-3 flex flex-col">
-              {/* The footnote sits inside the text column rather than under
-                  the whole card, so the button centres against everything
-                  beside it instead of floating above the optical middle.
-                  The row fills the card, which the grid stretches to match
-                  its neighbour, and the button centres on that: however long
-                  either card's text runs, both buttons sit on one line while
-                  both headings stay at the top. */}
-              <div className="flex-1 flex items-center justify-between gap-4">
-                <div className="min-w-0 self-start">
-                  {/* One message in every state, and it sells. The card used
-                      to go quiet once posting was set up, which wasted the
-                      best spot on the page: the referral is how the app earns
-                      and it is worth showing whether or not this machine has
-                      an account yet. */}
-                  <p className="font-bold text-lg text-ink">
-                    {t('Post every clip everywhere 🚀')}
-                  </p>
-                  {/* Names the free ceiling instead of praising the free
-                      tier. The referral pays only on a subscription, and the
-                      old line sold the plan that earns nothing. The limit is
-                      real: every tier reaches the same networks through their
-                      API (it has no Bluesky, which an earlier version of this
-                      line claimed), but free connects two accounts, so YouTube
-                      plus TikTok plus Instagram already does not fit. The
-                      honest sentence and the persuasive one are the same
-                      sentence.
-                      It names the five that streamers and YouTubers post to.
-                      LinkedIn, Threads and Pinterest still work everywhere
-                      publishing does; they are just not worth the card's space. */}
-                  <p className="text-sm text-ink/80 mt-0.5">
-                    {t(
-                      'One upload reaches YouTube, TikTok, Instagram, Facebook and X. The free plan connects two accounts. Connect them all and post everywhere at once. Then add your WoopSocial API key in Settings so Clips Kitty can post for you.'
-                    )}
-                  </p>
-                  {/* Readable, not buried: it has to be legible to be a
-                      disclosure at all, and it is never shown apart from the
-                      link it describes — so both are here in every state. */}
-                  <p className="text-xs text-ink/70 mt-1.5">
-                    {t(
-                      'Affiliate link - Clips Kitty may earn a commission if you sign up through it, at no extra cost to you.'
-                    )}
-                  </p>
-                </div>
-                {/* One call to action, not two. A second button competing
-                    with it split the card's job; where to put the key is
-                    said in the text instead. */}
-                <button
-                  onClick={() => void window.studio.openExternal(publishUrl)}
-                  className="btn-accent shrink-0 text-lg px-8 py-3.5 font-semibold"
-                  title={publishUrl}
-                >
-                  {t('Start posting everywhere ↗')}
-                </button>
-              </div>
-            </div>
-          )}
-
           <div
-            className={`card bg-accent/20 border border-accent/40 !py-3 flex flex-col${
-              publishUrl ? '' : ' md:col-span-2'
-            }`}
+            className="card bg-accent/20 border border-accent/40 !py-3 flex flex-col md:col-span-2"
           >
             {/* Same shape as the card opposite: the row fills the card and
                 the button centres on it, so the two buttons stay in line. */}

@@ -8,7 +8,7 @@ import { useWoopAccounts } from '../components/watch/WatchPublishSettings'
 import WatchSchedule, { type ScheduleValue } from '../components/watch/WatchSchedule'
 import { seedOptions } from '../components/queue/AddVideos'
 import type { JobOptions } from '../lib/types'
-import { platformLabel, WOOPSOCIAL_PLATFORMS } from '../lib/uploadpost'
+import { platformLabel, POSTIZ_PLATFORMS } from '../lib/uploadpost'
 import { t } from '../lib/i18n'
 import { useAIStatus } from '../lib/useAIStatus'
 import OpenRouterPrompt from '../components/OpenRouterPrompt'
@@ -88,10 +88,10 @@ export default function Watch({
   const [addHashtags, setAddHashtags] = useState('')
   const [addOnlyMine, setAddOnlyMine] = useState(false)
   const inFlight = useRef(false)
-  // Until touched, the add form follows what WoopSocial can do: hands-off with
+  // Until touched, the add form follows what the backend can do: hands-off with
   // every connected account when it is set up, asking first when it is not.
   const mode: AddMode = addMode ?? (woop?.ready ? 'auto' : 'ask')
-  const connected = WOOPSOCIAL_PLATFORMS.filter((id) => woop?.connected.includes(id))
+  const connected = POSTIZ_PLATFORMS.filter((id) => woop?.connected.includes(id))
   const platforms = addPlatforms ?? connected
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -340,7 +340,7 @@ export default function Watch({
           </div>
           {mode !== 'off' && woop && !woop.ready && (
             <div className="text-sm text-warn flex items-center gap-3 flex-wrap">
-              {t('Publishing goes through WoopSocial. Add your WoopSocial API key in Settings first.')}
+              {t('Publishing goes through your Postiz backend. Connect it in Settings first.')}
               <button
                 className="btn-ghost !px-2 !py-1 text-xs"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-settings'))}
@@ -354,7 +354,7 @@ export default function Watch({
               <span className="label">{t('Publish to')}</span>
               {connected.length === 0 ? (
                 <span className="text-muted">
-                  {t('No accounts are connected to WoopSocial yet. Connect them in Settings.')}
+                  {t('No accounts are connected to the publishing backend yet. Connect them in Settings.')}
                 </span>
               ) : (
                 connected.map((id) => (

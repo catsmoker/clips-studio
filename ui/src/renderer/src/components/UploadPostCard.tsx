@@ -255,7 +255,7 @@ export default function UploadPostCard(): JSX.Element {
           <h3 className="font-semibold">{t('Upload-Post')}</h3>
           <p className="text-xs text-muted mt-1 max-w-xl">
             {t(
-              'Another way to post to your socials, if you already have an Upload-Post account or want Bluesky, custom thumbnails, first comments or a posting queue. Otherwise WoopSocial above covers most of this on a free plan.'
+              'Optional, and never required: the self-hosted backend above is free. Keep Upload-Post if you already pay for it, or want custom thumbnails, first comments or its posting queue.'
             )}
           </p>
         </div>

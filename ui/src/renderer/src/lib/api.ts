@@ -45,7 +45,16 @@ import type {
   YouTubeSettings,
   YouTubeStatus
 } from './youtube'
-import type { Capabilities, FanOut, PlatformRow, UploadPostStatus } from './uploadpost'
+import type {
+  BackendStatus,
+  Capabilities,
+  FanOut,
+  PlatformRow,
+  PostizConnection,
+  PostizHealth,
+  PostizStatus,
+  UploadPostStatus
+} from './uploadpost'
 import type { RemoteRenderState } from './remoteRender'
 
 export const API_BASE = 'http://127.0.0.1:8765'
@@ -777,31 +786,49 @@ export const api = {
   clipUploadPostRows: (clipId: number) =>
     request<{ platforms: PlatformRow[] }>(`/uploadpost/clips/${clipId}`),
 
-  // ---- WoopSocial: the second provider ----
-  // Same job as Upload-Post, different account. Routes mirror each other so
-  // the panel can drive either without special-casing.
+  // ---- Postiz: publishing through the creator's own backend ----
+  // Open source, self-hosted, no subscription. The routes keep the shape the
+  // paid provider's had, so the publish panel drives either the same way.
 
-  woopSocialStatus: () => request<UploadPostStatus>('/woopsocial/status'),
-  patchWoopSocialSettings: (patch: Record<string, unknown>) =>
-    request<UploadPostStatus>('/woopsocial/settings', {
+  postizStatus: () => request<PostizStatus>('/postiz/status'),
+  patchPostizSettings: (patch: {
+    enabled?: boolean
+    base_url?: string
+    platforms?: string[]
+    common_description?: string
+    max_upload_mb?: number
+    accounts?: Record<string, string>
+  }) =>
+    request<PostizStatus>('/postiz/settings', {
       method: 'PATCH',
       body: JSON.stringify(patch)
     }),
-  putWoopSocialKey: (apiKey: string) =>
-    request<UploadPostStatus & { projects: number }>('/woopsocial/key', {
+  /** The address and the key together: a key alone belongs to an instance
+   *  nobody told Clips Kitty about. */
+  putPostizKey: (apiKey: string, baseUrl: string) =>
+    request<PostizStatus & { accounts: number }>('/postiz/key', {
       method: 'PUT',
-      body: JSON.stringify({ api_key: apiKey })
+      body: JSON.stringify({ api_key: apiKey, base_url: baseUrl })
     }),
-  deleteWoopSocialKey: () =>
-    request<UploadPostStatus & { removed: boolean }>('/woopsocial/key', { method: 'DELETE' }),
-  woopSocialConnections: () => request<{ connected: string[] }>('/woopsocial/connections'),
-  /** WoopSocial authorises one platform at a time, so the caller names it. */
-  woopSocialConnect: (platform: string) =>
-    request<{ url: string; platform: string }>('/woopsocial/connect', {
+  deletePostizKey: () =>
+    request<PostizStatus & { removed: boolean }>('/postiz/key', { method: 'DELETE' }),
+  postizTest: () =>
+    request<PostizHealth & { connections?: PostizConnection[] }>('/postiz/test', {
+      method: 'POST'
+    }),
+  postizConnections: () =>
+    request<{
+      connections: PostizConnection[]
+      chosen: Record<string, string>
+      publishable: string[]
+      connect_url: string
+    }>('/postiz/connections'),
+  choosePostizAccounts: (accounts: Record<string, string>) =>
+    request<{ chosen: Record<string, string> }>('/postiz/accounts', {
       method: 'POST',
-      body: JSON.stringify({ platform })
+      body: JSON.stringify({ accounts })
     }),
-  woopSocialPublish: (
+  postizPublish: (
     clipId: number,
     body: {
       platforms: string[]
@@ -810,28 +837,29 @@ export const api = {
       tags?: string[]
       overrides?: Record<string, Record<string, string>>
       scheduled_date?: string
+      draft?: boolean
     }
   ) =>
-    request<FanOut>(`/woopsocial/clips/${clipId}/publish`, {
+    request<FanOut & { draft?: boolean }>(`/postiz/clips/${clipId}/publish`, {
       method: 'POST',
       body: JSON.stringify(body)
     }),
-  refreshWoopSocial: (postId: string) =>
-    request<FanOut>(`/woopsocial/refresh/${encodeURIComponent(postId)}`, { method: 'POST' }),
-  woopSocialBatchHistory: (clipIds: number[]) =>
-    request<{ sent: Record<number, string[]> }>('/woopsocial/batch/history', {
+  refreshPostiz: (postId: string) =>
+    request<FanOut>(`/postiz/refresh/${encodeURIComponent(postId)}`, { method: 'POST' }),
+  postizBatchHistory: (clipIds: number[]) =>
+    request<{ sent: Record<number, string[]> }>('/postiz/batch/history', {
       method: 'POST',
       body: JSON.stringify({ clip_ids: clipIds })
     }),
-  /** Several clips through WoopSocial, spaced by their own scheduler so a
-   *  run lasting days survives the app being closed. */
-  woopSocialBatch: (body: {
+  /** Several clips, spaced by Postiz's own scheduler so a run lasting days
+   *  keeps going with Clips Kitty closed. */
+  postizBatch: (body: {
     clip_ids: number[]
     platforms: string[]
     every_hours?: number
     start_at?: string
     /** A daily budget, which is the shape posting limits actually take:
-     *  WoopSocial allows five YouTube posts a day. Sending 37 at once
+     *  YouTube allows about five uploads a day, and sending 37 at once
      *  failed 32 of them. */
     per_day?: number
     gap_hours?: number
@@ -845,10 +873,17 @@ export const api = {
     request<{
       started: { clip_id: number; request_id: string; scheduled_for: string }[]
       skipped: { clip_id: number; reason: string }[]
-    }>('/woopsocial/batch', { method: 'POST', body: JSON.stringify(body) }),
+    }>('/postiz/batch', { method: 'POST', body: JSON.stringify(body) }),
 
-  /** What is due, soonest first. Only rows that were given a time. */
-  woopSocialSchedule: () =>
+  /** Stage clips in Postiz without scheduling them, for reviewing there. */
+  postizDrafts: (body: { clip_ids: number[]; platforms: string[] }) =>
+    request<{
+      started: { clip_id: number; request_id: string; draft?: boolean }[]
+      skipped: { clip_id: number; reason: string }[]
+    }>('/postiz/drafts', { method: 'POST', body: JSON.stringify(body) }),
+
+  /** Everything with a time on it, soonest first. */
+  postizSchedule: () =>
     request<{
       posts: {
         clip_id: number
@@ -859,16 +894,75 @@ export const api = {
         error: string
         title: string
       }[]
-    }>('/woopsocial/schedule'),
+    }>('/postiz/schedule'),
 
-  /** Ask WoopSocial what became of everything still in the air. Without it
-   *  rows sit at "processing" forever and a slow queue is indistinguishable
-   *  from a batch that failed. */
-  woopSocialRefresh: () =>
+  /** What Clips Kitty has sent, whatever the provider, newest first. */
+  postizHistory: (limit = 50) =>
+    request<{
+      posts: {
+        clip_id: number
+        platform: string
+        provider: string
+        state: string
+        post_url: string
+        error: string
+        scheduled_for: string
+        updated_at: string
+        title: string
+      }[]
+    }>(`/postiz/history?limit=${limit}`),
+
+  /** Ask Postiz what became of everything still in the air. Without it rows
+   *  sit at "queued" forever and a slow queue is indistinguishable from a
+   *  batch that failed. */
+  postizRefresh: () =>
     request<{ checked: number; updated: number; still_waiting: number; failed: number }>(
-      '/woopsocial/refresh',
+      '/postiz/refresh',
       { method: 'POST' }
     ),
+
+  /** Send the destinations that failed, and only those. */
+  postizRetry: (body: { clip_ids?: number[]; platforms?: string[] }) =>
+    request<{ retried: number; clips: number }>('/postiz/retry', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+
+  /** Withdraw a scheduled post that has not gone out yet. */
+  postizDeletePost: (postId: string) =>
+    request<{ deleted: boolean }>(`/postiz/posts/${encodeURIComponent(postId)}`, {
+      method: 'DELETE'
+    }),
+
+  // ---- the local publishing backend ----
+  // Start, stop, inspect and back up the Docker stack Clips Kitty can run for
+  // itself, so nothing has to be installed by hand.
+
+  publishingBackend: () => request<BackendStatus>('/postiz/backend/status'),
+  startPublishingBackend: (port = 0) =>
+    request<BackendStatus>('/postiz/backend/start', {
+      method: 'POST',
+      body: JSON.stringify({ port })
+    }),
+  stopPublishingBackend: () =>
+    request<{ ok: boolean; error: string }>('/postiz/backend/stop', { method: 'POST' }),
+  setupPublishingBackend: (port = 0) =>
+    request<BackendStatus & { ok: boolean; url: string }>('/postiz/backend/setup', {
+      method: 'POST',
+      body: JSON.stringify({ port })
+    }),
+  setPublishingRegistration: (open: boolean) =>
+    request<{ ok: boolean; registration: string }>('/postiz/backend/registration', {
+      method: 'POST',
+      body: JSON.stringify({ open })
+    }),
+  backupPublishingBackend: () =>
+    request<{ ok: boolean; folder: string; database_dumped: boolean; note: string }>(
+      '/postiz/backend/backup',
+      { method: 'POST' }
+    ),
+  publishingLogs: (tail = 200) =>
+    request<{ ok: boolean; logs: string; error: string }>(`/postiz/backend/logs?tail=${tail}`),
 
   // ---- watched channels ----
   // A channel posts, its video is queued once, and its clips are published,

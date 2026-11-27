@@ -64,6 +64,10 @@ export function installBrowserShim(): void {
       window.open(url, '_blank', 'noopener')
       return true
     },
+    openPublishing: async (url: string) => {
+      window.open(url, '_blank', 'noopener')
+      return true
+    },
     // The browser has its own Notification API, but it needs a permission
     // prompt this shim has no business triggering. The queue treats a false
     // return as "no notification happened", which is the truth here.

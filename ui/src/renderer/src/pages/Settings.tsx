@@ -25,7 +25,7 @@ import {
 } from '../lib/i18n'
 import AICard from '../components/AICard'
 import UploadPostCard from '../components/UploadPostCard'
-import WoopSocialCard from '../components/WoopSocialCard'
+import PostizCard from '../components/PostizCard'
 import YouTubeCard from '../components/YouTubeCard'
 import RemoteRenderCard from '../components/RemoteRenderCard'
 import { Folder } from '../components/icons'
@@ -757,10 +757,10 @@ export default function Settings(): JSX.Element {
 
       <UpdateCard />
 
-      {/* WoopSocial first: its free plan covers most creators, and it is
-          the one Clips Kitty recommends. Upload-Post last, as the
-          alternative for anyone who wants Bluesky, thumbnails or a queue. */}
-      <WoopSocialCard />
+      {/* Publishing: the self-hosted backend first, because it is free and
+          the one Clips Kitty leads with. Direct YouTube next (no third party
+          at all), Upload-Post last as the optional paid alternative. */}
+      <PostizCard />
       <YouTubeCard />
       <UploadPostCard />
 
