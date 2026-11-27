@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import type { Clip } from '../lib/types'
 import {
+  PROVIDER_DESTINATION,
   PROVIDER_LABEL,
   localZone,
   platformLabel,
@@ -208,8 +209,8 @@ export default function PublishAllDialog({
             {single ? t('Publish this clip') : t('Publish clips')}
           </h3>
           <p className="text-xs text-muted mt-1">
-            {t('Each clip is uploaded once and sent to every platform you pick, through your')}{' '}
-            {PROVIDER_LABEL[provider]} {t('account.')}
+            {t('Each clip is uploaded once and sent to every platform you pick, through')}{' '}
+            {PROVIDER_DESTINATION[provider]}.
           </p>
         </div>
 
@@ -408,7 +409,7 @@ export default function PublishAllDialog({
               )}
               {provider === 'postiz' && (
                 <p className="text-muted">
-                  {t('Clips over 100 MB are compressed before upload. Originals are kept.')}
+                  {t('Large clips are compressed for the upload. The original is kept.')}
                 </p>
               )}
               <p className="text-muted">{t('Uploads cannot be taken back.')}</p>

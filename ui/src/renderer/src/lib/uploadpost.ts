@@ -202,8 +202,15 @@ export function platformsFor(provider: Provider): typeof PLATFORMS {
 }
 
 export const PROVIDER_LABEL: Record<Provider, string> = {
-  postiz: 'Self-hosted (Postiz)',
+  postiz: 'Postiz',
   uploadpost: 'Upload-Post'
+}
+
+/** Where a clip is uploaded TO, for the sentence above the platform picker.
+ *  A backend is an instance the creator runs, not an account they hold. */
+export const PROVIDER_DESTINATION: Record<Provider, string> = {
+  postiz: 'your own Postiz instance',
+  uploadpost: 'your Upload-Post account'
 }
 
 /** One connected channel inside Postiz, normalised by the engine. */
