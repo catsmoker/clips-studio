@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Dê uma estrela e compartilhe o Clips Kitty ⭐ Meta: 150
+### Dê uma estrela e compartilhe o Clips Kitty ⭐ Meta: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **de 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **de 750**
 
 **Por favor, dê uma estrela no repositório e compartilhe.** Não custa nada, e não
 existe orçamento de marketing por trás disso, então o boca a boca é a única forma
 de o próximo pequeno YouTuber ou streamer descobrir que existe uma opção gratuita.
 
-**Eu fiz isto para pequenos YouTubers e streamers** que não podem pagar pelas outras
+**Eu fiz isto para YouTubers, streamers da Twitch e criadores de conteúdo** que não podem pagar pelas outras
 opções nem por um editor. É uma alternativa gratuita ao Opus Clip, Vizard e Klap que
 roda o **Google Gemma** no seu próprio PC: sem custo de servidor, sem taxa por clipe,
 sem taxa de uso de IA.
@@ -247,8 +249,8 @@ GPU através do Ollama.
   vez de deslizar pela cena, como faria um editor. Enquadramento só por recorte: nunca
   esticado, nunca distorcido.
 - **Modo podcast**: em gravações com várias câmeras, cada plano ganha seu próprio recorte
-  estável em uma pessoa, então os cortes caem num rosto sem panorâmica. Dentro de um plano,
-  a pessoa é escolhida pelo movimento da boca, recorrendo ao rosto mais em destaque.
+  estável em quem o TalkNet ouve falando, e o recorte muda no quadro exato do corte da câmera, sem panorâmica.
+  Num plano longo, ele corta para outra pessoa que fale por um segundo ou mais; uma risada rápida não o move.
 - **Vertical Live**: para uma live que já era vertical quando foi transmitida (uma live
   vertical do YouTube, Twitch Dual Format, Streamlabs Dual Output, uma live do Instagram ou do
   TikTok baixada). Mantém o próprio layout 9:16 da transmissão, pula o rastreamento de rosto e
@@ -952,6 +954,7 @@ Documentação de empacotamento e lançamento:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -990,12 +993,8 @@ difíceis está abaixo, porque "por que ainda não" costuma ser mais útil do qu
 significa na prática e o que o instalador inclui.
 
 A detecção da bola, da cesta e dos jogadores no basquete é o
-[modelo de detecção E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) de Gabriele Giudici ([código](https://github.com/GabrieleGiudic/E-BARD),
-[dataset](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), usado sem modificações
-sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O E-BARD estende o BARD
-(Giudici, Maurino e Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Obrigado por
+modelo de detecção [E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n), usado sem modificações
+sob CC BY 4.0. Obrigado por
 publicá-lo abertamente. Todos os outros componentes incluídos e suas licenças estão no
 [NOTICE](../../NOTICE).
 

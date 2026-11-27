@@ -136,6 +136,14 @@ def build_job(plugin: store.Installed, choice: dict, *, video, segments, languag
     # when it runs at a cloud provider, whose key is never handed over.
     llm = config.get("llm") or {}
     provider, _, model = str(llm.get("backend") or "").partition("/")
+    local_models = (config.get("plugins") or {}).get("local_models") or {}
+    if not isinstance(local_models, dict):
+        raise PluginError("plugins.local_models must map pipeline IDs to local Ollama models")
+    selected = local_models.get(plugin.id)
+    if selected is not None:
+        if not isinstance(selected, str) or not selected.startswith("ollama/") or not selected[7:].strip():
+            raise PluginError(f"plugins.local_models[{plugin.id!r}] must be an Ollama model: ollama/name:tag")
+        provider, _, model = selected.strip().partition("/")
     ollama = {"host": llm.get("ollama_host", "http://localhost:11434"),
               "model": model if provider == "ollama" else ""}
     try:
@@ -309,11 +317,28 @@ def _execute(plugin: store.Installed, command: list, python: str | None, folder:
     from plugins._sdk import sdk_dir
 
     env = host.plugin_env(os.environ, job_folder=folder, secrets=secrets_for(plugin, data_dir), sdk_dir=sdk_dir())
-    outcome = host.run_plugin(
-        host.resolve_command(command, python or "", plugin.folder), cwd=plugin.folder, job_folder=folder, env=env,
-        timeout=timeout, on_event=on_event,
-        should_cancel=lambda: cancel.is_cancelled(video.video_id),
-    )
+    # Optional persistent state belongs to this app's data, never the immutable
+    # installed plugin files. Inherited CLIPS_* paths were stripped above.
+    cache_root = store.root(data_dir).resolve()
+    cache = (cache_root / "cache" / plugin.id).resolve()
+    try:
+        if cache.is_relative_to(cache_root):
+            cache.mkdir(parents=True, exist_ok=True)
+            env["CLIPS_KITTY_PLUGIN_CACHE_DIR"] = str(cache)
+    except OSError:
+        pass  # optional caching cannot prevent source-based discovery
+    from plugins import accounts
+
+    # Dedicated per-run capabilities are injected only after plugin_env has
+    # removed desktop authentication. They never enter persisted job files.
+    with accounts.run_environment(data_dir, plugin, video, timeout) as account_env:
+        env.update(account_env)
+        env["CLIPS_KITTY_PLUGIN_DEADLINE_MONOTONIC"] = str(time.monotonic() + timeout)
+        outcome = host.run_plugin(
+            host.resolve_command(command, python or "", plugin.folder), cwd=plugin.folder, job_folder=folder, env=env,
+            timeout=timeout, on_event=on_event,
+            should_cancel=lambda: cancel.is_cancelled(video.video_id),
+        )
     _prune_runs(store.root(data_dir) / "runs")
     if outcome.cancelled:
         raise cancel.CancelledError(video.video_id)

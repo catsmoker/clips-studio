@@ -257,6 +257,10 @@ class Worker(threading.Thread):
                         if wanted:
                             asked = cfg["clips"].get("focus") or ""
                             cfg["clips"]["focus"] = f"{asked} {wanted}".strip()
+                    if payload.get("whole"):
+                        cfg["clips"]["whole"] = True
+                        for key in ("longform", "long_clips", "sport", "pipeline", "rate", "edit", "focus"):
+                            cfg["clips"].pop(key, None)
                     if payload.get("long_clips"):
                         # TikTok monetization requires >60s: target 61-180s clips.
                         cfg["clips"]["min_duration"] = 61
@@ -316,12 +320,12 @@ class Worker(threading.Thread):
                 # Stored and shown, so anything key-shaped is taken out first.
                 # A cloud provider's error is already written without the key;
                 # this is the net for anything else that might echo one.
-                from core.scrub import scrub_secrets
+                from core.scrub import redact_secrets
                 from llm.providers.base import LLMError
 
                 # An AI failure is already in words a creator can act on, so
                 # its message is stored as it is, as /agent/chat shows it.
-                message = scrub_secrets(e.message if isinstance(e, LLMError) else str(e))
+                message = redact_secrets(e.message if isinstance(e, LLMError) else str(e))
                 db.finish_job(job["id"], "failed", message[:2000])
                 self._announce(db, job, "failed", message[:500])
             finally:
@@ -761,21 +765,42 @@ class Worker(threading.Thread):
         ones already made skip themselves in seconds. Each pass gets half the
         progress bar, which never moves back and would otherwise sit at 99%
         through the whole second pass. If the 16:9 pass fails, the Shorts are
-        kept, the video stays processed, and the job says which part failed."""
+        kept, the video stays processed, and the job says which part failed.
+        If every Short failed while being made, the 16:9 pass still runs (it
+        renders its own way), and then the job says the Shorts failed (#281)."""
+        from core.outcome import RendersFailedError
         from core.pipeline import process_video
         from longform.process import process_longform
 
         self._progress_span(job_id, 0.0, 0.5)
-        process_video(payload["url"], copy.deepcopy(cfg), db, force=payload.get("force", False))
+        shorts_failed: RendersFailedError | None = None
+        try:
+            process_video(payload["url"], copy.deepcopy(cfg), db, force=payload.get("force", False))
+        except RendersFailedError as e:
+            shorts_failed = e
         self._progress_span(job_id, 0.5, 1.0)
         try:
             process_longform(payload["url"], cfg, db, payload["longform"])
         except CancelledError:
             raise
         except Exception as e:
+            if shorts_failed is not None:
+                # Both passes failed: the video is failed, as the Shorts
+                # pass left it, and the job names both.
+                if vid:
+                    db.set_video_status(vid, "failed")
+                raise RuntimeError(
+                    f"The 9:16 Shorts failed ({shorts_failed}); the 16:9 pass failed too: {e}"
+                ) from e
             if vid:
                 db.set_video_status(vid, "done")  # the Shorts pass finished
             raise RuntimeError(f"The 9:16 Shorts were made; the 16:9 pass failed: {e}") from e
+        if shorts_failed is not None:
+            if vid:
+                db.set_video_status(vid, "done")  # the 16:9 pass finished
+            raise RuntimeError(
+                f"The 16:9 output was made; the 9:16 Shorts failed: {shorts_failed}"
+            ) from shorts_failed
 
     def _rerender_clip(self, db: StateDB, payload: dict) -> None:
         """Re-render one clip from the original source video, with optionally
@@ -955,6 +980,9 @@ class Worker(threading.Thread):
             restore["render_opts"] = _json.dumps(render_opts)
             db.set_clip(new_row["id"], **restore)
             db.reattach_clip_rows(new_row["id"], detached)
+            # Its posts on other platforms follow it too, so "Where it went"
+            # still shows them after the edits are applied.
+            db.follow_clip_id(clip["id"], new_row["id"])
             # A watched video's first publish kept the windows it chose
             # (server/automation.py publish): a trimmed clip is still one of them.
             db.follow_chosen_clip(video_id, (clip["start_s"], clip["end_s"]), (start, end))

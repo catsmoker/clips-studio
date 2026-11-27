@@ -15,10 +15,10 @@
    "metrics": {
     "github": {
      "archived": false,
-     "discussions": 1,
+     "discussions": 4,
      "has_discussions": true,
-     "pushed_at": "2026-10-19",
-     "stars": 121
+     "pushed_at": "2026-11-16",
+     "stars": 272
     }
    },
    "name": "Clips Kitty MCP server and agent skill",
@@ -95,10 +95,10 @@
    "metrics": {
     "github": {
      "archived": false,
-     "discussions": 1,
+     "discussions": 4,
      "has_discussions": true,
-     "pushed_at": "2026-10-19",
-     "stars": 121
+     "pushed_at": "2026-11-16",
+     "stars": 272
     }
    },
    "name": "Clips Kitty SDK for Python",
@@ -125,7 +125,7 @@
   }
  ],
  "format": 1,
- "metrics_at": "2026-10-19",
+ "metrics_at": "2026-11-16",
  "plugins": [
   {
    "added": "2026-10-07",
@@ -163,10 +163,10 @@
    "metrics": {
     "github": {
      "archived": false,
-     "discussions": 1,
+     "discussions": 4,
      "has_discussions": true,
-     "pushed_at": "2026-10-19",
-     "stars": 121
+     "pushed_at": "2026-11-16",
+     "stars": 272
     }
    },
    "name": "Loud moments, cut on scene changes (example)",
@@ -248,6 +248,232 @@
       "plugin_api": 1
      },
      "version": "1.0.0"
+    }
+   ]
+  },
+  {
+   "added": "2026-10-26",
+   "aliases": [
+    "GTA 6",
+    "GTA VI",
+    "GTA V",
+    "GTA highlights"
+   ],
+   "author": {
+    "name": "ColinGPT9"
+   },
+   "badges": [
+    "official"
+   ],
+   "capability": "highlight_detection",
+   "category": "gaming",
+   "checks": {
+    "commit_on_branch": true,
+    "commit_pinned": true,
+    "manifest_valid": true,
+    "public_at_commit": true,
+    "publisher_is_repository_owner": true
+   },
+   "description": "An unofficial, independently developed GTA-style highlight pipeline. Finds explicit chase, crash, stunt, combat and reaction cues, plus source-grounded dialogue suggestions from the existing local model. Uses the host transcript, measured picture and sound changes and permitted viewer nominations. It does not recognize vehicles or police from pixels and has not been validated on GTA VI gameplay. Rendering stays in Clips Kitty.\n",
+   "events": [
+    "chase",
+    "crash",
+    "stunt",
+    "combat",
+    "npc_chaos",
+    "funny_dialogue",
+    "roleplay",
+    "reaction",
+    "milestone",
+    "viewer_nominated"
+   ],
+   "execution": "local",
+   "games": [
+    "grand-theft-auto-vi",
+    "grand-theft-auto-v"
+   ],
+   "id": "colingpt9/gta-vi-highlights",
+   "inputs": [
+    "video",
+    "transcript",
+    "moments"
+   ],
+   "kind": "pipeline",
+   "latest": "0.5.3",
+   "license": "MIT",
+   "metrics": {
+    "github": {
+     "archived": false,
+     "has_discussions": false,
+     "pushed_at": "2026-10-28",
+     "stars": 4
+    }
+   },
+   "name": "Grand Theft Auto 6 Clips Kitty Plugin",
+   "network": [],
+   "outputs": [
+    "ranges",
+    "context",
+    "ratings",
+    "edits"
+   ],
+   "path": ".",
+   "permissions": [
+    "video.read",
+    "transcript.read",
+    "ffmpeg",
+    "ollama"
+   ],
+   "publisher": "colingpt9",
+   "relationship": "built-for",
+   "repository": "https://github.com/ColinGPT9/Grand-Theft-Auto-6-Clips-Kitty-Plugin",
+   "requirements": {
+    "gpu": "none",
+    "os": [
+     "windows",
+     "macos",
+     "linux"
+    ]
+   },
+   "run": {
+    "command": [
+     "{python}",
+     "src/main.py"
+    ],
+    "timeout_minutes": 30
+   },
+   "section": "gaming/grand-theft-auto",
+   "sends": [],
+   "settings": {
+    "dialogue_review_minutes": {
+     "title": "Maximum minutes for optional model review per invocation",
+     "type": "number"
+    },
+    "enabled_categories": {
+     "title": "Categories separated by commas; leave empty for all",
+     "type": "string"
+    },
+    "lead_in": {
+     "title": "Seconds of setup to preserve",
+     "type": "number"
+    },
+    "louder_by_db": {
+     "title": "Audio increase above its surroundings",
+     "type": "number"
+    },
+    "max_highlights": {
+     "title": "Maximum highlights per video",
+     "type": "integer"
+    },
+    "min_confidence": {
+     "title": "Minimum evidence confidence",
+     "type": "number"
+    },
+    "min_score": {
+     "title": "Minimum evidence score",
+     "type": "number"
+    },
+    "motion_threshold": {
+     "title": "Minimum sampled picture difference",
+     "type": "number"
+    },
+    "payoff": {
+     "title": "Seconds of payoff and reaction to preserve",
+     "type": "number"
+    },
+    "roleplay_enabled": {
+     "title": "Include supported GTA roleplay interactions",
+     "type": "boolean"
+    },
+    "sample_fps": {
+     "title": "Picture samples per second",
+     "type": "number"
+    },
+    "title_overlay": {
+     "title": "Suggest a short factual event label on the video",
+     "type": "boolean"
+    },
+    "trim_to_event": {
+     "title": "Suggest bounded trims while preserving setup and reaction",
+     "type": "boolean"
+    },
+    "use_local_model": {
+     "title": "Use the existing local model for review and grounded dialogue",
+     "type": "boolean"
+    },
+    "use_media": {
+     "title": "Measure picture and audio changes as supporting evidence",
+     "type": "boolean"
+    },
+    "use_nominations": {
+     "title": "Use permitted viewer nominations with verified timing",
+     "type": "boolean"
+    },
+    "write_report": {
+     "title": "Save a local explanation report alongside this job",
+     "type": "boolean"
+    }
+   },
+   "versions": [
+    {
+     "commit": "20fa9e761c4343f0cf023f211ae7f4e8ac689f53",
+     "permissions": [
+      "video.read",
+      "transcript.read",
+      "ffmpeg",
+      "ollama"
+     ],
+     "requires": {
+      "clips_kitty": ">=2.1.0",
+      "plugin_api": 1
+     },
+     "version": "0.5.3"
+    },
+    {
+     "commit": "f1176c632acec146be70b60568e7c7b88abe286d",
+     "permissions": [
+      "video.read",
+      "transcript.read",
+      "ffmpeg",
+      "ollama",
+      "twitch.context.read"
+     ],
+     "requires": {
+      "clips_kitty": ">=2.1.0",
+      "plugin_api": 1
+     },
+     "version": "0.4.1"
+    },
+    {
+     "commit": "229d53434262305a3c5222b4834b33311eee207f",
+     "permissions": [
+      "video.read",
+      "transcript.read",
+      "ffmpeg",
+      "ollama",
+      "twitch.context.read"
+     ],
+     "requires": {
+      "clips_kitty": ">=2.1.0",
+      "plugin_api": 1
+     },
+     "version": "0.3.0"
+    },
+    {
+     "commit": "0ce46132e7d8b8b34950f9c46953a4ee80448302",
+     "permissions": [
+      "video.read",
+      "transcript.read",
+      "ffmpeg",
+      "ollama",
+      "twitch.context.read"
+     ],
+     "requires": {
+      "clips_kitty": ">=2.1.0",
+      "plugin_api": 1
+     },
+     "tag": "v0.2.0",
+     "version": "0.2.0"
     }
    ]
   }

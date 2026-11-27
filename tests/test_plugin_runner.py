@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -267,6 +268,37 @@ def test_a_cloud_model_is_never_named_to_a_plugin(tmp_path, install_plugin, vide
     assert _seen(data_dir)["job"]["tools"]["ollama"]["model"] == ""
 
 
+def test_creator_can_select_an_existing_local_model_for_one_pipeline(tmp_path, install_plugin, video):
+    folder = tmp_path / "echo"
+    shutil.copytree(ECHO, folder)
+    manifest = (folder / "clipskitty.yaml").read_text(encoding="utf-8")
+    (folder / "clipskitty.yaml").write_text(manifest.replace("transcript.read, ffmpeg]", "ollama]"), encoding="utf-8")
+    data_dir = tmp_path / "data"
+    install_plugin(data_dir, folder)
+    config = _config()
+    config["llm"]["backend"] = "openrouter/some-model"
+    config["llm"]["api_key"] = "not-a-real-cloud-key"
+    config["plugins"] = {"local_models": {"fixture-dev/echo": "ollama/existing-local:tag"}}
+    _run(data_dir, video, {"ranges": ""}, config=config)
+    job = _seen(data_dir)["job"]
+    assert job["tools"]["ollama"]["model"] == "existing-local:tag"
+    assert "not-a-real-cloud-key" not in json.dumps(job)
+    assert config["llm"]["backend"] == "openrouter/some-model"
+    config["plugins"]["local_models"] = {"someone-else/other": "ollama/another:tag"}
+    _run(data_dir, video, {"ranges": ""}, config=config)
+    assert _seen(data_dir)["job"]["tools"]["ollama"]["model"] == ""
+
+
+@pytest.mark.parametrize("choice", ["openrouter/cloud-model", "ollama/", 12, {"model": "other"}])
+def test_pipeline_local_model_preference_cannot_select_a_cloud_backend(echo, video, choice):
+    from plugins import runner
+
+    config = _config()
+    config["plugins"] = {"local_models": {"fixture-dev/echo": choice}}
+    with pytest.raises(runner.PluginError, match="must be an Ollama model"):
+        _run(echo, video, {"ranges": ""}, config=config)
+
+
 def test_the_process_gets_no_clips_kitty_settings_or_credentials(echo, video, monkeypatch):
     monkeypatch.setenv("CLIPS_STUDIO_OLLAMA_HOST", "http://127.0.0.1:9999")
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-not-a-real-key")
@@ -283,6 +315,36 @@ def test_the_process_gets_no_clips_kitty_settings_or_credentials(echo, video, mo
     assert Path(env["CLIPSKITTY_JOB"]).parent.name == "runs"
     assert Path(seen["cwd"]).resolve() == ECHO.resolve()
     assert seen["secret"] is None
+
+
+def test_cache_and_deadline_are_owned_by_the_host(echo, video, monkeypatch, tmp_path, install_plugin):
+    from plugins import runner, store
+
+    monkeypatch.setenv("CLIPS_KITTY_PLUGIN_CACHE_DIR", str(tmp_path / "forged"))
+    monkeypatch.setenv("CLIPS_KITTY_PLUGIN_DEADLINE_MONOTONIC", "1")
+    _run(echo, video, {"ranges": ""})
+    env = _seen(echo)["env"]
+    cache = Path(env["CLIPS_KITTY_PLUGIN_CACHE_DIR"])
+    assert cache == (echo / "plugins/cache/fixture-dev/echo").resolve()
+    assert cache.is_dir() and not cache.is_relative_to(ECHO.resolve())
+    left = float(env["CLIPS_KITTY_PLUGIN_DEADLINE_MONOTONIC"]) - time.monotonic()
+    assert 0 < left <= runner.timeout_seconds(store.get(echo, "fixture-dev/echo").manifest)
+    (cache / "kept.json").write_text("{}", encoding="utf-8")
+    _run(echo, video, {"ranges": ""})
+    assert _seen(echo)["env"]["CLIPS_KITTY_PLUGIN_CACHE_DIR"] == str(cache)
+    assert (cache / "kept.json").exists()
+    other = tmp_path / "other-app-data"
+    install_plugin(other, ECHO)
+    _run(other, video, {"ranges": ""})
+    assert _seen(other)["env"]["CLIPS_KITTY_PLUGIN_CACHE_DIR"] != str(cache)
+
+
+def test_unwritable_cache_does_not_block_a_plugin_run(echo, video, monkeypatch):
+    monkeypatch.setenv("CLIPS_KITTY_PLUGIN_CACHE_DIR", "inherited-untrusted-cache")
+    (echo / "plugins/cache").write_text("This file blocks the optional cache directory", encoding="utf-8")
+    found = _run(echo, video, {"ranges": "10-40:70"})
+    assert len(found) == 1
+    assert "CLIPS_KITTY_PLUGIN_CACHE_DIR" not in _seen(echo)["env"]
 
 
 def test_a_secret_setting_travels_in_the_environment_only(echo, video):
@@ -640,12 +702,14 @@ def test_the_runner_and_the_sdk_share_one_time_limit_rule():
     assert host.timeout_seconds({"run": {"timeout_minutes": 0.25}}) == 60  # never under a minute
 
 
-def test_the_shared_run_steps_tag_the_folder_and_name_the_plugin_only_when_asked(echo, video):
+def test_the_shared_run_steps_tag_the_folder_and_name_the_plugin_only_when_asked(echo, video, monkeypatch):
     """_new_folder and _execute, which find runs and moment runs share: a tag
     goes on the folder's name, and a plugin name on every progress event."""
     from core import progress
     from plugins import runner
 
+    # Exercise same-name collision handling even if job creation crosses a second.
+    monkeypatch.setattr(runner.time, "strftime", lambda *_args: "20260101-000000")
     plugin, command, python, models = runner._prepare({"id": "fixture-dev/echo"}, data_dir=echo,
                                                       config=_config(), step="find")
     folder = runner._new_folder(echo, "vid123", "understand-rate")

@@ -4,8 +4,9 @@ Clip ends -> Clippy pounces on a ball of yarn -> "Clips Kitty" lands ->
 "Made with" / "Free & Open Source" -> hard cut. 2.9 seconds.
 
 This is organic marketing: a clip in someone's feed is the only distribution
-the app gets for free, so a viewer should be able to see what made it. ON by
-default, because a feature nobody enables markets nothing.
+the app gets for free, so a viewer should be able to see what made it. Off by
+default since the release after 2.1.0: it is the creator's choice, in
+Settings > Branding.
 
 Everything about the animation lives in this one file, so it can be redrawn
 later without the pipeline knowing. The pipeline's entire interface is
@@ -48,6 +49,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from core.paths import discard, resolve_data_dir
 from video import mascot_art as art
+from video.encoding import concat, concat_entry, final_movflags
 
 # --------------------------------------------------------------------------
 # The design, in reference coordinates. Everything scales uniformly from here,
@@ -1062,8 +1064,10 @@ def _render(fmt: dict, dst: Path) -> None:
 
 
 def enabled(config: dict) -> bool:
-    """This build never adds the Clips Kitty end card, even with old settings."""
-    return False
+    """Absent means OFF: the end card is something a creator turns on. An
+    install whose settings.yaml still says `outro: true` from when it was on
+    by default is switched off once (core.paths.end_card_off_once)."""
+    return bool(config.get("clips", {}).get("outro", False))
 
 
 # How long to keep trying the atomic rename before writing in place instead.
@@ -1220,14 +1224,10 @@ def append(clip: Path, config: dict) -> bool:
         listing = clip.parent / f".{clip.stem}.outro.txt"
         joined = clip.parent / f".{clip.stem}.outro.mp4"
         listing.write_text(
-            f"file '{clip.as_posix()}'\nfile '{outro.as_posix()}'\n",
+            f"{concat_entry(clip.as_posix())}\n{concat_entry(outro.as_posix())}\n",
             encoding="utf-8")
         try:
-            r = subprocess.run([
-                _ffmpeg(), "-y", "-v", "error", "-f", "concat", "-safe", "0",
-                "-i", str(listing), "-c", "copy", "-movflags", "+faststart",
-                str(joined),
-            ], capture_output=True, text=True)
+            r = concat(listing, joined)
             if r.returncode != 0 or not joined.exists() or joined.stat().st_size == 0:
                 print(f"  outro skipped: {r.stderr.strip()[-200:] or 'concat failed'}")
                 _tally["skipped"] += 1
@@ -1416,16 +1416,14 @@ def finish(src: Path, dst: Path, config: dict) -> bool:
     stalling on locks it could never win. Producing the file cannot hit that
     operation at all.
 
-    Never loses the clip: three attempts, each of which WRITES `dst` rather
-    than replacing it, so the lock cannot block any of them.
+    Never loses the clip: three attempts (the join, a remux, a copy), each of
+    which WRITES `dst` rather than replacing it, so the lock cannot block any
+    of them. The one move: when the join's video starts late, as a part's
+    own does, a sooner join made beside it is moved into place, or, if the
+    clip is held open, written into `dst` instead (video/encoding.py concat()).
     """
     src = Path(src).resolve()
     dst = Path(dst).resolve()
-    if not enabled(config):
-        if src != dst:
-            shutil.copyfile(src, dst)
-            discard(src)
-        return False
     try:
         fmt = probe(src)
         if fmt:
@@ -1435,14 +1433,10 @@ def finish(src: Path, dst: Path, config: dict) -> bool:
             # the list file, so a relative one points nowhere. That cost 365
             # clips their card once already.
             listing.write_text(
-                f"file '{src.as_posix()}'\nfile '{card.as_posix()}'\n",
+                f"{concat_entry(src.as_posix())}\n{concat_entry(card.as_posix())}\n",
                 encoding="utf-8")
             try:
-                r = subprocess.run([
-                    _ffmpeg(), "-y", "-v", "error", "-f", "concat", "-safe", "0",
-                    "-i", str(listing), "-c", "copy", "-movflags", "+faststart",
-                    str(dst),
-                ], capture_output=True, text=True)
+                r = concat(listing, dst)
             finally:
                 discard(listing)
             if r.returncode == 0 and dst.exists() and dst.stat().st_size > 0:
@@ -1459,8 +1453,10 @@ def finish(src: Path, dst: Path, config: dict) -> bool:
     # and both fallbacks WRITE it, so a held file cannot block them either.
     _tally["skipped"] += 1
     try:
+        # The clip's own flags (final_movflags): a plain remux would write its
+        # first frame back behind the edit list.
         r = subprocess.run([_ffmpeg(), "-y", "-v", "error", "-i", str(src),
-                            "-c", "copy", "-movflags", "+faststart", str(dst)],
+                            "-c", "copy", *final_movflags(), str(dst)],
                            capture_output=True, text=True)
         if r.returncode == 0 and dst.exists() and dst.stat().st_size > 0:
             discard(src)

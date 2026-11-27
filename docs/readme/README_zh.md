@@ -26,18 +26,20 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### 为 Clips Kitty 点星并分享 ⭐ 目标：150
+### 为 Clips Kitty 点星并分享 ⭐ 目标：750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 目标 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 目标 750**
 
 **请给仓库点个星，并分享出去。** 这不花你一分钱。这个项目背后没有任何营销预算，口口相传是让下一位小 YouTuber 或主播知道还有免费选择的唯一途径。
 
-**我是为小 YouTuber 和主播做的**，他们负担不起其他工具，也请不起剪辑师。它是 Opus Clip、Vizard 和 Klap 的免费替代品，在你自己的电脑上运行 **Google Gemma**：没有服务器费用，没有按片段收费，也没有 AI 使用费。
+**我是为 YouTuber、Twitch 主播和内容创作者做的**，他们负担不起其他工具，也请不起剪辑师。它是 Opus Clip、Vizard 和 Klap 的免费替代品，在你自己的电脑上运行 **Google Gemma**：没有服务器费用，没有按片段收费，也没有 AI 使用费。
 
 > **Clips Kitty 在 1.1.3 版之前叫 Clips Studio**，为了符合 Microsoft Store 的命名要求而改名。同一个应用、同一个仓库、同样的数据。
 
@@ -165,7 +167,7 @@ flowchart TD
 
 - **多模态片段检测**：融合说话内容、音频兴奋度、画面活跃度、画面中的反应，以及开头钩子/高潮的强度，为每个时刻打 0–100 分。每个达到质量线的片段都会保留，没有随意设定的数量上限。
 - **识别说话人的人脸追踪**：YOLOv8 姿态检测让主体保持居中；在多人画面中，镜头会跟随**真正在说话的人**，由 TalkNet 主动说话人检测根据人脸和音频共同判断，而不是根据动作。说话人换了，画面会像剪辑师那样直接**切**过去，而不是平移扫过去。只裁切构图：从不拉伸，从不变形。
-- **Podcast mode（播客模式）**：对于多机位素材，每个镜头都对准一个人，得到稳定的裁切，所以切换时直接落在人脸上，没有平移。在一个镜头内，根据嘴部动作选择主体，否则回退到最显眼的那张脸。
+- **Podcast mode（播客模式）**：对于多机位素材，每个镜头都对准 TalkNet 听到正在说话的那个人，得到稳定的裁切；裁切在机位切换的那一帧准确换过去，没有平移。在较长的镜头里，会切到说话一秒或更久的新说话人，一声短笑不会让它移动。
 - **Vertical Live（竖屏直播）**：适用于直播时本来就是竖屏的直播（YouTube 竖屏直播、Twitch Dual Format、Streamlabs Dual Output、下载下来的 Instagram 或 TikTok 直播）。保留直播自身的 9:16 布局，跳过人脸追踪，仍按常规方式挑选时刻。参见 [docs/VERTICAL-LIVE.md](../../docs/VERTICAL-LIVE.md)。
 - **Sports（体育）：足球和篮球**：一场比赛中的每个精彩时刻都各成一个片段，包含前面的铺垫和之后的反应。
   - **足球**：进球、扑救、红黄牌和绝佳机会。进球从比分框读取，再借助观众的反应确定时间点，9:16 裁切会跟随球。可以选择 All goals（全部进球）、Best saves（最佳扑救）、Cards（红黄牌）等，还能把这些时刻拼成比赛回顾，以及球队或球员集锦。
@@ -636,6 +638,7 @@ claude mcp add clips-kitty -- python main.py mcp
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -656,7 +659,7 @@ claude mcp add clips-kitty -- python main.py mcp
 
 **GNU AGPL-3.0-or-later**。参见 [LICENSE](../../LICENSE)，以及 [NOTICE](../../NOTICE)，后者说明了这在实践中意味着什么，以及安装程序打包了哪些东西。
 
-篮球的球、篮筐和球员检测使用的是 Gabriele Giudici 的 [E-BARD 检测模型](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)（YOLOv8n）（[代码](https://github.com/GabrieleGiudic/E-BARD)、[数据集](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)），未经修改，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。E-BARD 是对 BARD 的扩展（Giudici、Maurino 和 Zuccolotto，*Computer Vision and Image Understanding*，2026，[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)）。感谢作者将它公开发布。其他所有打包的组件及其许可证都列在 [NOTICE](../../NOTICE) 中。
+篮球的球、篮筐和球员检测使用的是 [E-BARD](https://github.com/GabrieleGiudic/E-BARD) 检测模型（YOLOv8n），未经修改，按 CC BY 4.0 使用。感谢作者将它公开发布。其他所有打包的组件及其许可证都列在 [NOTICE](../../NOTICE) 中。
 
 有三个部分单独授权，好让在 Clips Kitty 之上构建依然轻松：
 

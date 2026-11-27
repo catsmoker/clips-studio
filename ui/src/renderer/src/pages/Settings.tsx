@@ -25,8 +25,11 @@ import {
 } from '../lib/i18n'
 import AICard from '../components/AICard'
 import UploadPostCard from '../components/UploadPostCard'
+import DiscordCard from '../components/DiscordCard'
+import ClipUpdatesCard from '../components/ClipUpdatesCard'
 import PostizCard from '../components/PostizCard'
 import YouTubeCard from '../components/YouTubeCard'
+import ConnectedAccountsCard from '../components/ConnectedAccountsCard'
 import RemoteRenderCard from '../components/RemoteRenderCard'
 import { Folder } from '../components/icons'
 
@@ -48,7 +51,7 @@ function LanguageCard(): JSX.Element {
   }, [])
 
   return (
-    <div className="card space-y-4" aria-label="Language">
+    <div className="card space-y-4" aria-label={t("Language")}>
       <h3 className="font-semibold">{t('Language')}</h3>
       <div>
         <label htmlFor="app-lang" className="label">
@@ -109,7 +112,7 @@ function ExportFolderCard(): JSX.Element {
   }, [])
 
   return (
-    <div className="card space-y-3" aria-label="Export location">
+    <div className="card space-y-3" aria-label={t("Export location")}>
       <h3 className="font-semibold">{t('Export location')}</h3>
       <p className="text-xs text-muted">
         {t('Where exported clips are saved. Defaults to your Downloads folder.')}
@@ -168,7 +171,7 @@ function StorageCard(): JSX.Element {
   }
 
   return (
-    <div className="card space-y-3" aria-label="Storage">
+    <div className="card space-y-3" aria-label={t("Storage")}>
       <h3 className="font-semibold">{t('Storage')}</h3>
       {!info ? (
         <p className="text-xs text-muted">{t('Checking…')}</p>
@@ -262,7 +265,7 @@ function VideoStorageCard(): JSX.Element {
   if (!info || info.videos.length === 0) return <></>
 
   return (
-    <div className="card space-y-3" aria-label="Video storage">
+    <div className="card space-y-3" aria-label={t("Video storage")}>
       <h3 className="font-semibold">{t('Delete a finished video')}</h3>
       <p className="text-xs text-muted">
         {t(
@@ -331,7 +334,7 @@ function AppearanceCard(): JSX.Element {
   }
 
   return (
-    <div className="card space-y-4" aria-label="Appearance and accessibility">
+    <div className="card space-y-4" aria-label={t("Appearance and accessibility")}>
       <h3 className="font-semibold">{t('Appearance & accessibility')}</h3>
       <div>
         <label htmlFor="app-font" className="label">
@@ -446,7 +449,7 @@ function UpdateCard(): JSX.Element {
   })()
 
   return (
-    <div className="card space-y-3" aria-label="Updates">
+    <div className="card space-y-3" aria-label={t("Updates")}>
       <h3 className="font-semibold">{t('Updates')}</h3>
       <p className="text-sm text-muted">{line}</p>
       <div className="flex items-center gap-3 flex-wrap">
@@ -504,7 +507,7 @@ function SetupCard(): JSX.Element {
   const missing = (pre?.checks ?? []).filter((c) => !c.ok && c.blocking)
 
   return (
-    <div className="card space-y-3" aria-label="Setup">
+    <div className="card space-y-3" aria-label={t("Setup")}>
       <h3 className="font-semibold">{t('Setup')}</h3>
       {pre === null ? (
         <p className="text-sm text-muted">Checking what this install has…</p>
@@ -733,6 +736,39 @@ function YouTubeCookiesSetting(): JSX.Element {
   )
 }
 
+function BrandingCard(): JSX.Element {
+  const [outro, setOutro] = useState(false)
+
+  useEffect(() => {
+    api
+      .settings()
+      .then((s) => setOutro(s.outro === true))
+      .catch(() => {})
+  }, [])
+
+  return (
+    <div className="card space-y-3" aria-label={t("Branding")}>
+      <h3 className="font-semibold">{t('Branding')}</h3>
+      <label className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          checked={outro}
+          onChange={async (e) => {
+            const next = e.target.checked
+            setOutro(next)
+            try {
+              await api.patchSettings({ outro: next })
+            } catch {
+              setOutro(!next) // put the switch back if it did not save
+            }
+          }}
+        />
+        <span className="text-sm">{t('Add the Clips Kitty end card to every clip')}</span>
+      </label>
+    </div>
+  )
+}
+
 export default function Settings(): JSX.Element {
   return (
     <div className="p-6 space-y-5 max-w-xl">
@@ -757,12 +793,19 @@ export default function Settings(): JSX.Element {
 
       <UpdateCard />
 
-      {/* Publishing: the self-hosted backend first, because it is free and
-          the one Clips Kitty leads with. Direct YouTube next (no third party
-          at all), Upload-Post last as the optional paid alternative. */}
+      <ConnectedAccountsCard />
+
+      {/* The self-hosted backend first, because it is free and the one this
+          fork leads with: OpenPost (no Docker) or Postiz. Direct YouTube
+          next (no third party at all), Upload-Post last as the optional paid
+          alternative. */}
       <PostizCard />
       <YouTubeCard />
       <UploadPostCard />
+      {/* Clipping campaigns: submitting the posts above to Discord
+          communities. After the publishers, since it follows them. */}
+      <DiscordCard />
+      <ClipUpdatesCard />
 
       {/* For the few with more than one PC, near the bottom: most people
           never need it, and nothing it controls shows anywhere else until
@@ -781,6 +824,9 @@ export default function Settings(): JSX.Element {
         <code>config/settings.yaml</code>.
       </div>
 
+      {/* The very last thing on the page, on purpose: it is here for someone
+          who goes looking for it, not something to walk everyone past. */}
+      <BrandingCard />
     </div>
   )
 }

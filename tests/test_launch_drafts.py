@@ -391,7 +391,7 @@ def test_no_draft_says_export_or_publisher_plugins_are_coming():
     assert posting in flat(section("Show HN")) and posting in flat(dev_post())
     # This fork removed the paid provider the drafts used to name, so the
     # drafts carry no referral link and no affiliate disclosure at all.
-    assert "woopsocial" not in flat(outside_blocks(text())).lower()
+    assert "postiz" not in flat(outside_blocks(text())).lower()
     assert "`kind: publisher` is refused: plugins don't post." in flat(section("Show HN"))
 
 

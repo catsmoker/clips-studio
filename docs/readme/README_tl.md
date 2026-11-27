@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### I-star at i-share ang Clips Kitty ⭐ Layunin: 150
+### I-star at i-share ang Clips Kitty ⭐ Layunin: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **sa 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **sa 750**
 
 **Pakisuyo, i-star ang repo at i-share ito.** Wala itong gastos sa iyo, at walang
 marketing budget sa likod nito, kaya ang kuwentuhan ng mga tao lang ang paraan para
 malaman ng susunod na maliit na YouTuber o streamer na may libreng opsyon pala.
 
-**Ginawa ko ito para sa maliliit na YouTuber at streamer** na hindi kayang bayaran ang
+**Ginawa ko ito para sa mga YouTuber, Twitch streamer at content creator** na hindi kayang bayaran ang
 ibang opsyon o ang isang editor. Libre itong alternatibo sa Opus Clip, Vizard at Klap na
 nagpapatakbo ng **Google Gemma** sa sarili mong PC: walang bayad sa server, walang bayad
 kada clip, walang bayad sa paggamit ng AI.
@@ -255,10 +257,10 @@ GPU sa pamamagitan ng Ollama.
   nagsasalita, **lilipat** agad ang framing sa kanya sa halip na mag-pan, gaya ng gagawin ng
   isang editor. Crop lang ang framing: hindi kailanman binabanat, hindi kailanman
   binabaluktot.
-- **Podcast mode**: para sa footage na maraming camera, may sariling steady na crop sa
-  iisang tao ang bawat shot, kaya tumatama ang mga cut sa mukha nang walang pan. Sa loob ng
-  isang shot, pinipili ang subject ayon sa galaw ng bibig, at kung hindi, ang
-  pinakakapansin-pansing mukha.
+- **Podcast mode**: para sa footage na maraming camera, may sariling steady na crop ang
+  bawat shot sa taong naririnig ng TalkNet na nagsasalita, at nagbabago ito sa mismong frame
+  ng cut ng camera, nang walang pan. Sa mahabang shot, lilipat ito sa bagong taong
+  nagsasalita nang isang segundo o higit pa; hindi ito gagalaw sa maikling tawa.
 - **Vertical Live**: para sa livestream na vertical na noong ini-stream (YouTube vertical
   live, Twitch Dual Format, Streamlabs Dual Output, o na-download na live sa Instagram o
   TikTok). Pinapanatili ang sariling 9:16 na layout ng stream, nilalaktawan ang face
@@ -992,6 +994,7 @@ Dokumentasyon ng packaging at release:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -1032,12 +1035,8 @@ sa "hindi pa".
 para sa kahulugan nito sa praktika at kung ano ang kasama sa installer.
 
 Ang pag-detect ng bola, ring at mga player sa Basketball ay ang
-[E-BARD detection model](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) ni Gabriele Giudici ([code](https://github.com/GabrieleGiudic/E-BARD),
-[dataset](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), na ginagamit nang
-walang binago sa ilalim ng [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Pinalalawak
-ng E-BARD ang BARD (Giudici, Maurino at Zuccolotto, *Computer Vision and Image Understanding*,
-2026, [doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Salamat
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) detection model (YOLOv8n), na ginagamit nang
+walang binago sa ilalim ng CC BY 4.0. Salamat
 sa paglalathala nito nang bukas. Nasa [NOTICE](../../NOTICE) ang bawat iba pang kasamang
 component at ang lisensya nito.
 

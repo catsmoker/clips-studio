@@ -4,7 +4,7 @@
 
 API version **1** (`GET /health` → `api_version`). The engine listens on `http://127.0.0.1:8765`. How to call it, with examples and the gotchas, is in [`docs/API.md`](../API.md); what the labels promise is in [API](api.md).
 
-210 routes: **60 stable**, **25 experimental**, 125 internal.
+258 routes: **60 stable**, **47 experimental**, 151 internal.
 
 | Label | Promise |
 |---|---|
@@ -181,6 +181,35 @@ Details: [`docs/API.md` › Plugins](../API.md#plugins).
 | `PUT /plugins/{publisher}/{name}/secrets` | experimental | Store a plugin's secret settings. Session header. |
 | `POST /plugins/{publisher}/{name}/unpin` | experimental | Offer a plugin's updates again. Session header. |
 
+## Connected Accounts
+
+Details: [`docs/API.md` › Connected Accounts](../API.md#connected-accounts).
+
+| Route | Label | What it is for |
+|---|---|---|
+| `GET /connected-accounts` | experimental | Providers and sanitized account metadata. Session header. |
+| `DELETE /connected-accounts/flows/{flow_id}` | experimental | Cancel an unfinished account connection. Session header. |
+| `POST /connected-accounts/flows/{flow_id}/poll` | experimental | Complete a pending device authorization, respecting polling intervals. Session header. |
+| `PUT /connected-accounts/twitch/config` | experimental | Set the public Twitch client ID. Never a client secret. Session header. |
+| `POST /connected-accounts/twitch/connect` | experimental | Start public desktop Twitch device authorization. Session header. |
+| `DELETE /connected-accounts/{account_id}` | experimental | Stop account operations, revoke authorization and remove local credentials. Session header. |
+| `DELETE /connected-accounts/{account_id}/events` | experimental | Stop Twitch EventSub and clear retained events. Session header. |
+| `GET /connected-accounts/{account_id}/events` | experimental | Read bounded sanitized Twitch events. Session header. |
+| `POST /connected-accounts/{account_id}/events` | experimental | Start host-owned Twitch EventSub subscriptions. Session header. |
+| `POST /connected-accounts/{account_id}/test` | experimental | Validate a connection and its granted scopes. Session header. |
+| `POST /connected-accounts/{account_id}/twitch` | experimental | Bounded Twitch context, VOD links, live clips and chat operations. Session header. |
+| `POST /connected-accounts/{account_id}/watch` | experimental | Add the connected Twitch channel to Watched Channels. Session header. |
+| `POST /plugin-accounts/perform` | experimental | Run one account action using an expiring, permission-controlled plugin capability. |
+| `GET /stream-workflows/{account_id}/digests` | experimental | Saved catch-up digests and approval/delivery state. Session header. |
+| `POST /stream-workflows/{account_id}/digests` | experimental | Prepare an idempotent catch-up digest from verified Twitch sources. Session header. |
+| `POST /stream-workflows/{account_id}/digests/{digest_id}/approve` | experimental | Approve a catch-up digest; delivery requires a configured host transport. Session header. |
+| `GET /stream-workflows/{account_id}/digests/{digest_id}/export` | experimental | Export a catch-up digest without claiming delivery. Session header. |
+| `DELETE /stream-workflows/{account_id}/monitor` | experimental | Stop collecting new nominations without stopping other account consumers. Session header. |
+| `POST /stream-workflows/{account_id}/monitor` | experimental | Opt in to host-owned viewer nominations for a verified live or upcoming stream. Session header. |
+| `POST /stream-workflows/{account_id}/recordings/{stream_id}/retry` | experimental | Restart bounded archive discovery for an ended own-channel stream. Session header. |
+| `GET /stream-workflows/{account_id}/streams` | experimental | Stream identities, aggregate nomination timeline, recording discovery and verified mappings. Session header. |
+| `PUT /stream-workflows/{account_id}/vod-mapping` | experimental | Verify an explicit stream, VOD and local-source timeline calibration. Session header. |
+
 ## Internal
 
 Everything else. Grouped by the first part of the path; the module is where it is defined.
@@ -190,8 +219,10 @@ Everything else. Grouped by the first part of the path; the module is where it i
 | `/agent` | `POST /agent/chat`<br>`GET /agent/status` | `server.api` |
 | `/ai` | `GET /ai/providers/{provider_id}/callback/{state}`<br>`POST /ai/providers/{provider_id}/connect`<br>`POST /ai/providers/{provider_id}/stt-check`<br>`GET /ai/signin/{provider_id}`<br>`POST /ai/signin/{provider_id}/automation`<br>`POST /ai/signin/{provider_id}/cancel`<br>`GET /ai/signin/{provider_id}/models`<br>`POST /ai/signin/{provider_id}/sign-out`<br>`POST /ai/signin/{provider_id}/start`<br>`POST /ai/signin/{provider_id}/test` | `server.ai_api` |
 | `/branding` | `GET /branding`<br>`POST /branding`<br>`POST /branding/asset`<br>`GET /branding/asset/{name}`<br>`DELETE /branding/{profile_id}`<br>`PUT /branding/{profile_id}` | `server.api` |
-| `/clips` | `DELETE /clips/{clip_id}`<br>`POST /clips/{clip_id}/ai-edit`<br>`PUT /clips/{clip_id}/captions`<br>`GET /clips/{clip_id}/creator-gaming-layout`<br>`PUT /clips/{clip_id}/creator-gaming-layout`<br>`GET /clips/{clip_id}/frame`<br>`GET /clips/{clip_id}/glossary`<br>`POST /clips/{clip_id}/glossary`<br>`GET /clips/{clip_id}/panels`<br>`GET /clips/{clip_id}/people`<br>`POST /clips/{clip_id}/preview`<br>`POST /clips/{clip_id}/render`<br>`GET /clips/{clip_id}/snap`<br>`GET /clips/{clip_id}/source-frame`<br>`POST /clips/{clip_id}/tighten`<br>`GET /clips/{clip_id}/translations`<br>`DELETE /clips/{clip_id}/translations/{language}`<br>`PUT /clips/{clip_id}/translations/{language}` | `server.api`, `server.youtube_api` |
+| `/campaigns` | `GET /campaigns`<br>`POST /campaigns`<br>`POST /campaigns/preview`<br>`GET /campaigns/submissions`<br>`POST /campaigns/submissions`<br>`GET /campaigns/submissions/{submission_id}`<br>`PATCH /campaigns/submissions/{submission_id}`<br>`POST /campaigns/submissions/{submission_id}/approve`<br>`POST /campaigns/submissions/{submission_id}/cancel`<br>`POST /campaigns/submissions/{submission_id}/move`<br>`POST /campaigns/submissions/{submission_id}/opened`<br>`POST /campaigns/submissions/{submission_id}/record`<br>`POST /campaigns/submissions/{submission_id}/retry`<br>`POST /campaigns/submissions/{submission_id}/submit`<br>`DELETE /campaigns/{campaign_id}`<br>`GET /campaigns/{campaign_id}`<br>`PATCH /campaigns/{campaign_id}` | `server.campaigns_api` |
+| `/clips` | `DELETE /clips/{clip_id}`<br>`POST /clips/{clip_id}/ai-edit`<br>`PUT /clips/{clip_id}/captions`<br>`GET /clips/{clip_id}/creator-gaming-layout`<br>`PUT /clips/{clip_id}/creator-gaming-layout`<br>`GET /clips/{clip_id}/frame`<br>`GET /clips/{clip_id}/glossary`<br>`POST /clips/{clip_id}/glossary`<br>`GET /clips/{clip_id}/panels`<br>`GET /clips/{clip_id}/people`<br>`GET /clips/{clip_id}/posts`<br>`POST /clips/{clip_id}/preview`<br>`POST /clips/{clip_id}/render`<br>`GET /clips/{clip_id}/snap`<br>`GET /clips/{clip_id}/source-frame`<br>`POST /clips/{clip_id}/tighten`<br>`GET /clips/{clip_id}/translations`<br>`DELETE /clips/{clip_id}/translations/{language}`<br>`PUT /clips/{clip_id}/translations/{language}` | `server.api`, `server.posts_api`, `server.youtube_api` |
 | `/creators` | `GET /creators`<br>`POST /creators/merge`<br>`POST /creators/split/{account_id}`<br>`DELETE /creators/{creator_id}`<br>`GET /creators/{creator_id}`<br>`POST /creators/{creator_id}/accounts`<br>`POST /creators/{creator_id}/branding`<br>`DELETE /creators/{creator_id}/knowledge`<br>`DELETE /creators/{creator_id}/knowledge/{knowledge_id}`<br>`POST /creators/{creator_id}/learning`<br>`DELETE /creators/{creator_id}/memory` | `server.api` |
+| `/discord` | `GET /discord/callback`<br>`POST /discord/clips/{clip_id}/send`<br>`POST /discord/connect`<br>`GET /discord/destinations`<br>`POST /discord/destinations`<br>`POST /discord/destinations/authorize`<br>`DELETE /discord/destinations/{destination_id}`<br>`PATCH /discord/destinations/{destination_id}`<br>`POST /discord/destinations/{destination_id}/test`<br>`POST /discord/disconnect`<br>`GET /discord/guilds`<br>`POST /discord/parse-link`<br>`PATCH /discord/settings`<br>`GET /discord/status` | `server.discord_api` |
 | `/feedback` | `GET /feedback/diagnostics`<br>`POST /feedback/submit` | `server.api` |
 | `/jobs` | `POST /jobs/{job_id}/move` | `server.api` |
 | `/media` | `GET /media/preview/{clip_id}` | `server.api` |
@@ -203,6 +234,7 @@ Everything else. Grouped by the first part of the path; the module is where it i
 | `/settings` | `GET /settings`<br>`PATCH /settings` | `server.api` |
 | `/sources` | `GET /sources/frame`<br>`GET /sources/people`<br>`GET /sources/snap`<br>`GET /sources/suggest` | `server.api` |
 | `/storage` | `GET /storage`<br>`GET /storage/videos` | `server.api` |
+| `/text-updates` | `GET /text-updates/channels`<br>`DELETE /text-updates/credentials`<br>`PUT /text-updates/discord-bot`<br>`GET /text-updates/pending`<br>`PATCH /text-updates/settings`<br>`GET /text-updates/status`<br>`POST /text-updates/test` | `server.text_updates_api` |
 | `/uploadpost` | `POST /uploadpost/batch`<br>`GET /uploadpost/capabilities`<br>`GET /uploadpost/clips/{clip_id}`<br>`POST /uploadpost/clips/{clip_id}/publish`<br>`POST /uploadpost/connect`<br>`GET /uploadpost/connections`<br>`DELETE /uploadpost/key`<br>`PUT /uploadpost/key`<br>`GET /uploadpost/profiles`<br>`POST /uploadpost/refresh/{request_id}`<br>`POST /uploadpost/retry/{request_id}`<br>`PATCH /uploadpost/settings`<br>`GET /uploadpost/status` | `server.uploadpost_api` |
 | `/videos` | `GET /videos/local/shape`<br>`DELETE /videos/{video_id}` | `server.api` |
 | `/voices` | `GET /voices`<br>`GET /voices/preview` | `server.api` |

@@ -25,7 +25,7 @@ def api(tmp_path, monkeypatch):
     from main import BUNDLED_CONFIG, load_config
     from server.api import create_app
 
-    monkeypatch.setenv("CLIPS_KITTY_SESSION_SECRET", "test-session-secret-0123456789")
+    monkeypatch.setenv("CLIPS_KITTY_SESSION_SECRET", "example-session-secret-0123456789")
     settings = tmp_path / "settings.yaml"
     shutil.copy(ROOT / "config" / "settings.yaml", settings)
     config = load_config(BUNDLED_CONFIG)
@@ -35,7 +35,7 @@ def api(tmp_path, monkeypatch):
     return TestClient(app, base_url="http://127.0.0.1"), data_dir
 
 
-HEADERS = {"X-Clips-Kitty-Session": "test-session-secret-0123456789"}
+HEADERS = {"X-Clips-Kitty-Session": "example-session-secret-0123456789"}
 
 
 def test_every_plugin_route_is_labelled_experimental(api):
@@ -130,6 +130,45 @@ def test_install_update_turn_off_roll_back_and_remove_through_the_api(api, plugi
     assert client.get("/plugins").json()["plugins"] == []
     again = client.delete(f"/plugins/{PID}", headers=HEADERS)
     assert again.status_code == 404
+
+
+def test_gaming_detector_keeps_shared_layout_captions_and_plugin_settings(api, plugin_source):
+    client, _ = api
+    manifest = plugin_source.manifest(category="gaming", settings={"threshold": {
+        "type": "number", "default": 0.5, "minimum": 0, "maximum": 1,
+    }})
+    folder = plugin_source.folder("gaming-detector", manifest)
+    plan = client.post("/plugins/plan", json={"source": {"kind": "folder", "path": str(folder)}},
+                       headers=HEADERS).json()
+    assert plan["ok"], plan["errors"]
+    assert client.post("/plugins/install", json={"plan_id": plan["plan_id"]}, headers=HEADERS).status_code == 200
+    response = client.post("/jobs", json={
+        "url": "https://www.youtube.com/watch?v=aB3dEfGhIjK", "gaming": True,
+        "gaming_layout": {"preset": "fullscreen"}, "captions": True,
+        "pipeline": {"id": PID, "settings": {"threshold": 0.7}},
+    })
+    assert response.status_code == 200, response.text
+    payload = json.loads(client.get(f"/jobs/{response.json()['job_id']}").json()["payload"])
+    assert payload["gaming"] is True and payload["captions"] is True
+    assert payload["gaming_layout"]["preset"] == "fullscreen"
+    assert payload["pipeline"] == {"id": PID, "settings": {"threshold": 0.7}}
+    assert not payload.get("gaming_scoring")
+
+
+@pytest.mark.parametrize("step", ["rate", "understand", "edit"])
+def test_gaming_plugins_are_refused_in_sports_steps(api, plugin_source, step):
+    client, _ = api
+    manifest = plugin_source.manifest(category="gaming", inputs=["video", "moments"],
+                                      outputs=["ratings", "context", "edits"])
+    folder = plugin_source.folder("gaming-only", manifest)
+    plan = client.post("/plugins/plan", json={"source": {"kind": "folder", "path": str(folder)}},
+                       headers=HEADERS).json()
+    assert plan["ok"], plan["errors"]
+    assert client.post("/plugins/install", json={"plan_id": plan["plan_id"]}, headers=HEADERS).status_code == 200
+    response = client.post("/jobs", json={"url": "https://www.youtube.com/watch?v=aB3dEfGhIjK",
+                                          "sport": {"name": "basketball"}, step: PID})
+    assert response.status_code == 400
+    assert response.json()["detail"] == f"{step}: gaming detectors can't be used with Sports."
 
 
 def test_a_plan_carries_the_install_screen_as_text(api, plugin_source):

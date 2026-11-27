@@ -26,18 +26,20 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Clips Kitty에 스타를 누르고 공유해 주세요 ⭐ 목표: 150
+### Clips Kitty에 스타를 누르고 공유해 주세요 ⭐ 목표: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 750**
 
 **저장소에 스타를 누르고 공유해 주세요.** 여러분에게는 비용이 전혀 들지 않습니다. 이 프로젝트에는 마케팅 예산이 없어서, 다음 소규모 유튜버나 스트리머가 무료 선택지가 있다는 사실을 알게 되는 길은 입소문뿐입니다.
 
-**저는 다른 도구나 편집자를 쓸 여유가 없는 소규모 유튜버와 스트리머를 위해 이 앱을 만들었습니다.** 내 PC에서 **Google Gemma**를 실행하는 무료 Opus Clip, Vizard, Klap 대안으로, 서버 비용도, 클립당 요금도, AI 사용료도 없습니다.
+**저는 다른 도구나 편집자를 쓸 여유가 없는 유튜버, Twitch 스트리머, 콘텐츠 크리에이터를 위해 이 앱을 만들었습니다.** 내 PC에서 **Google Gemma**를 실행하는 무료 Opus Clip, Vizard, Klap 대안으로, 서버 비용도, 클립당 요금도, AI 사용료도 없습니다.
 
 > **Clips Kitty는 버전 1.1.3까지 Clips Studio라는 이름이었으며**, Microsoft Store의 이름 규정에 맞추기 위해 이름을 바꿨습니다. 앱도, 저장소도, 데이터도 그대로입니다.
 
@@ -165,7 +167,7 @@ flowchart TD
 
 - **멀티모달 클립 감지**: 말한 내용, 오디오의 흥분도, 시각적 활동, 화면 속 반응, 훅/반전의 강도를 합쳐 각 순간에 0–100점을 매깁니다. 품질 기준을 넘는 클립은 임의의 개수 제한 없이 모두 남깁니다.
 - **화자 인식 얼굴 추적**: YOLOv8 포즈 감지로 대상을 가운데에 유지하고, 여러 명이 나오는 영상에서는 **실제로 말하는 사람**을 카메라가 따라갑니다. 이 판단은 움직임이 아니라 얼굴과 오디오를 함께 보는 TalkNet 활성 화자 감지가 내립니다. 화자가 바뀌면 화면을 가로질러 패닝하지 않고, 편집자가 하듯 그 사람에게 **컷**으로 넘어갑니다. 크롭만 하는 프레이밍이라 늘어나거나 왜곡되는 일이 없습니다.
-- **팟캐스트 모드**: 멀티캠 영상에서는 샷마다 한 사람에게 고정된 크롭을 따로 잡으므로, 패닝 없이 컷이 바로 얼굴로 넘어갑니다. 한 샷 안에서는 입 움직임으로 대상을 고르고, 그게 안 되면 가장 눈에 띄는 얼굴을 고릅니다.
+- **팟캐스트 모드**: 멀티캠 영상에서는 샷마다 TalkNet이 말하고 있다고 판단한 사람에게 고정된 크롭을 따로 잡고, 카메라 컷이 넘어가는 바로 그 프레임에서 패닝 없이 크롭이 바뀝니다. 긴 샷에서는 1초 이상 말하는 새 화자에게 컷으로 넘어가고, 짧은 웃음에는 움직이지 않습니다.
 - **Vertical Live**(세로 라이브): 방송할 때부터 세로였던 라이브 방송용입니다(YouTube 세로 라이브, Twitch Dual Format, Streamlabs Dual Output, 다운로드한 Instagram이나 TikTok 라이브). 방송 자체의 9:16 레이아웃을 유지하고 얼굴 추적은 건너뛰며, 순간은 평소와 같은 방식으로 고릅니다. [docs/VERTICAL-LIVE.md](../../docs/VERTICAL-LIVE.md)를 참고하세요.
 - **Sports**(스포츠, 축구와 농구): 경기의 큰 순간 하나하나를 빌드업과 반응을 포함한 각각의 클립으로 만듭니다.
   - **축구**: 골, 선방, 카드, 결정적 기회. 골은 스코어 박스에서 읽고 관중 반응으로 시점을 잡으며, 9:16 크롭은 공을 따라갑니다. All goals, Best saves, Cards 등을 고르고, 그 순간들을 묶어 경기 요약과 팀 또는 선수 릴로 만들 수 있습니다.
@@ -636,6 +638,7 @@ claude mcp add clips-kitty -- python main.py mcp
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -656,7 +659,7 @@ claude mcp add clips-kitty -- python main.py mcp
 
 **GNU AGPL-3.0-or-later**입니다. [LICENSE](../../LICENSE)를 참고하시고, 실제로 무엇을 뜻하는지와 설치 프로그램에 무엇이 포함되는지는 [NOTICE](../../NOTICE)를 참고하세요.
 
-농구의 공, 골대, 선수 감지에는 Gabriele Giudici의 [E-BARD 감지 모델](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)(YOLOv8n)([코드](https://github.com/GabrieleGiudic/E-BARD), [데이터셋](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection))을 수정 없이 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)에 따라 사용합니다. E-BARD는 BARD(Giudici, Maurino 및 Zuccolotto, *Computer Vision and Image Understanding*, 2026, [doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713))를 확장한 것입니다. 공개적으로 배포해 주셔서 감사합니다. 그 밖에 포함된 모든 구성 요소와 각각의 라이선스는 [NOTICE](../../NOTICE)에 있습니다.
+농구의 공, 골대, 선수 감지에는 [E-BARD](https://github.com/GabrieleGiudic/E-BARD) 감지 모델(YOLOv8n)을 수정 없이 CC BY 4.0에 따라 사용합니다. 공개적으로 배포해 주셔서 감사합니다. 그 밖에 포함된 모든 구성 요소와 각각의 라이선스는 [NOTICE](../../NOTICE)에 있습니다.
 
 Clips Kitty 위에 무언가를 만들기 쉽도록, 세 부분은 따로 라이선스가 적용됩니다.
 

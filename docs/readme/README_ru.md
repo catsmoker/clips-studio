@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Поставьте звезду Clips Kitty и расскажите о нём ⭐ Цель: 150
+### Поставьте звезду Clips Kitty и расскажите о нём ⭐ Цель: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **из 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **из 750**
 
 **Пожалуйста, поставьте репозиторию звезду и поделитесь им.** Вам это ничего не стоит,
 а маркетингового бюджета за проектом нет, так что только сарафанное радио поможет
 следующему небольшому ютуберу или стримеру узнать, что есть бесплатный вариант.
 
-**Я сделал его для небольших ютуберов и стримеров**, которым не по карману другие
+**Я сделал его для ютуберов, стримеров на Twitch и авторов контента**, которым не по карману другие
 сервисы или монтажёр. Это бесплатная альтернатива Opus Clip, Vizard и Klap, которая
 запускает **Google Gemma** на вашем собственном ПК: никаких расходов на сервер, никакой
 платы за клип, никакой платы за использование ИИ.
@@ -248,8 +250,8 @@ LLM на GPU через Ollama.
   переезжает, как сделал бы монтажёр. Только обрезка кадра: никогда не растягивается и не
   искажается.
 - **Режим подкаста**: для многокамерных записей каждый план получает свой стабильный кадр
-  на одном человеке, поэтому склейки попадают на лицо без панорамирования. Внутри плана
-  человек выбирается по движению губ, а если это не удаётся — по самому заметному лицу.
+  на том, кто говорит, по мнению TalkNet; кадр меняется точно в момент склейки, без панорамирования.
+  В длинном плане он переходит к новому говорящему, если тот говорит секунду или дольше; короткий смешок его не сдвигает.
 - **Vertical Live** (вертикальный эфир): для трансляции, которая уже была вертикальной во
   время эфира (вертикальный эфир YouTube, Twitch Dual Format, Streamlabs Dual Output,
   скачанный эфир из Instagram или TikTok). Сохраняет собственную раскладку 9:16, пропускает
@@ -973,6 +975,7 @@ claude mcp add clips-kitty -- python main.py mcp
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -1012,13 +1015,9 @@ claude mcp add clips-kitty -- python main.py mcp
 означает на практике и что включено в установщик.
 
 Распознавание мяча, кольца и игроков в баскетболе выполняет
-[модель детекции E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) автора Gabriele Giudici ([код](https://github.com/GabrieleGiudic/E-BARD),
-[датасет](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)); модель
-используется без изменений по лицензии [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-E-BARD расширяет BARD (Giudici, Maurino и Zuccolotto, *Computer Vision and Image Understanding*,
-2026, [doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Спасибо за
-открытую публикацию. Все остальные поставляемые компоненты и их лицензии перечислены в
+модель детекции [E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n); модель
+используется без изменений по лицензии CC BY 4.0.
+Спасибо за открытую публикацию. Все остальные поставляемые компоненты и их лицензии перечислены в
 [NOTICE](../../NOTICE).
 
 Три части лицензированы отдельно, чтобы разрабатывать на основе Clips Kitty было легко:

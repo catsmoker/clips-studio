@@ -39,6 +39,7 @@ API_VERSION = 1
 
 
 class JobIn(BaseModel):
+    whole: bool | None = None  # one candidate spanning the measured source
     url: str
     force: bool = False
     max_clips: int | None = None  # per-job override of clips.max_clips_per_video
@@ -83,6 +84,7 @@ class JobPatch(BaseModel):
     afterwards — a job whose configuration changed halfway would render some
     of its clips one way and the rest another."""
 
+    whole: bool | None = None
     max_clips: int | None = None
     caption_style: dict | None = None
     captions: bool | None = None
@@ -118,6 +120,7 @@ class BatchItemIn(BaseModel):
     longform" has to survive the trip. A batch-wide option set could not
     express that."""
 
+    whole: bool | None = None
     url: str
     force: bool = False
     max_clips: int | None = None
@@ -482,6 +485,8 @@ def _process_options(body, into: dict | None = None, data_dir: Path | None = Non
     chosen to rate or understand the moments or to suggest edits for the
     clips) must be installed."""
     payload: dict = dict(into or {})
+    if getattr(body, "whole", None) is not None:
+        payload["whole"] = body.whole
     if getattr(body, "max_clips", None) is not None:
         payload["max_clips"] = max(1, min(10, body.max_clips))
     if getattr(body, "caption_style", None):
@@ -557,6 +562,13 @@ def _process_options(body, into: dict | None = None, data_dir: Path | None = Non
                 choices = plugin_steps.clean(field, value)
                 if data_dir is not None:
                     plugin_steps.check_installed(data_dir, field, choices)
+                    if getattr(body, "sport", None):
+                        from plugins import store
+
+                        installed = [store.get(data_dir, choice["id"]) for choice in choices]
+                        if any(plugin is not None and plugin.manifest.get("category") == "gaming"
+                               for plugin in installed):
+                            raise ValueError(f"{field}: gaming detectors can't be used with Sports.")
             except ValueError as e:
                 raise HTTPException(400, str(e)) from e
             payload[field] = choices
@@ -588,6 +600,9 @@ def _process_options(body, into: dict | None = None, data_dir: Path | None = Non
     # toggle being switched off needs to say so.
     for key in getattr(body, "clear", []) or []:
         payload.pop(key, None)
+    if payload.get("whole") and any(payload.get(key) for key in
+                                    ("longform", "long_clips", "sport", "pipeline", "rate", "edit")):
+        raise HTTPException(400, "Whole clips can't be combined with Longform, long clips, Sports, a pipeline, Rate or Suggest edits.")
     # Vertical Live keeps a finished 9:16 layout as it is; Podcast reframes a
     # multi-camera set and Longform makes 16:9. Asking for both is a mistake
     # worth saying out loud rather than quietly picking one.
@@ -634,6 +649,16 @@ def _process_options(body, into: dict | None = None, data_dir: Path | None = Non
         raise HTTPException(400, "Sports can't be combined with Gaming / Reaction or Podcast: "
                                  "each scores and lays out the video its own way. Turn one of them off.")
     return payload
+
+
+def _standard_retry(payload: dict) -> tuple[tuple[str, ...], dict | None]:
+    """What "Use standard processing" takes off a job Vertical Live refused,
+    and what it sets. A job that asked for Vertical Live's gaming content
+    becomes Gaming / Reaction, its 16:9 form: left as gaming scoring alone,
+    it scored the clips as a game and framed them with the plain crop (#213)."""
+    if payload.get("gaming_scoring") and not payload.get("gaming"):
+        return ("vertical_live", "gaming_scoring"), {"gaming": True}
+    return ("vertical_live",), None
 
 
 def _clean_render_gaming(render_opts: dict) -> dict:
@@ -710,6 +735,8 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
         publish_worker.start()
         stream_watcher.start()
         channel_watcher.start()
+        clip_update_bot.start()
+        account_runtime.start()
 
     @app.on_event("shutdown")
     async def _shutdown():
@@ -717,6 +744,8 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
         publish_worker.stop()
         stream_watcher.stop()
         channel_watcher.stop()
+        clip_update_bot.stop()
+        account_runtime.close()
 
     # Publishing lives in its own module: it is optional, self-contained and
     # removable, and threading ~15 routes through this file would end that.
@@ -781,6 +810,12 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
         label="OpenPost",
     )
 
+    # Where a clip went, across every provider and the direct YouTube upload,
+    # behind no provider's switch.
+    from server import posts_api
+
+    posts_api.install(app, db=db)
+
     # Settings → AI: local Ollama (the default) or a cloud model on the
     # user's own key. Its own module, the same way the publishers are.
     from server import ai_api
@@ -792,7 +827,29 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
     # that change what is installed need the desktop app's session secret.
     from plugins import api as plugins_api
 
-    plugins_api.install(app, data_dir=data_dir, config=config, app_version=app_version)
+    desktop_session = plugins_api.install(app, data_dir=data_dir, config=config, app_version=app_version)
+
+    # Account connections belong to the desktop engine. Watches, the UI and
+    # other integrations share this service; no plugin implements OAuth.
+    from server import connected_accounts_api
+    from server.connected_feed import ConnectedFeed
+
+    account_service = connected_accounts_api.make_service(data_dir)
+    connected_feed = ConnectedFeed(account_service)
+
+    # Settings → Discord (campaigns/): sign-in and webhook destinations for
+    # clipping campaigns. Its changing routes take the same session secret.
+    from server import discord_api
+
+    discord_api.install(app, db=db, data_dir=data_dir, session_secret=desktop_session,
+                        publish_worker=publish_worker)
+
+    # Clipping campaigns and their submissions (campaigns/): the publish
+    # worker follows each post and sends what a webhook may send.
+    from server import campaigns_api
+
+    campaigns_api.install(app, db=db, data_dir=data_dir, publish_worker=publish_worker,
+                          session_secret=desktop_session)
 
     # Streamer integrations such as the OBS plugin: hand over a finished stream,
     # find its VOD, report progress. Its own module for the same reason.
@@ -802,7 +859,12 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
 
     # Watched channels: a creator posts, the video is queued and its clips are
     # published without anyone pasting a link. Off until switched on.
-    from server import automation
+    from server import automation, text_updates, text_updates_api
+    from server.discord_bot import DiscordBot
+
+    clip_texts = text_updates.TextUpdates(db, data_dir, config)
+    clip_update_bot = DiscordBot(clip_texts)
+    clip_texts.bot = clip_update_bot
 
     def _watch_options(raw: dict) -> dict:
         # The same door a queued job's options go through, so a watch cannot
@@ -821,6 +883,33 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
         options_from=_watch_options,
         data_dir=data_dir,
         interval_minutes=float(config.get("poll_interval_minutes") or 15),
+        feed=connected_feed,
+        texts=clip_texts,
+    )
+    clip_texts.wake = channel_watcher.wake
+    text_updates_api.install(app, runtime=clip_texts, session_secret=desktop_session, broadcaster=broadcaster)
+
+    account_runtime = connected_accounts_api.install(
+        app, data_dir=data_dir, db=db, session_secret=desktop_session,
+        service=account_service, watcher=channel_watcher, broadcaster=broadcaster,
+    )
+    from plugins import accounts as plugin_accounts
+    from server import stream_workflows_api
+
+    stream_workflow = stream_workflows_api.install(
+        app, data_dir=data_dir, service=account_service,
+        event_manager=account_runtime.events, session_secret=desktop_session,
+        db=db,
+    )
+    account_runtime.workflow = stream_workflow
+    connected_feed.mapped_broadcaster = stream_workflow.mapped_broadcaster
+    account_runtime.events.add_sink(stream_workflow.record_event)
+    account_runtime.gateway = plugin_accounts.install(
+        app, data_dir=data_dir, service=account_service,
+        binding_for_video=connected_feed.binding_for_video,
+        event_manager=account_runtime.events,
+        audience_for_binding=stream_workflow.audience_for_binding,
+        timeline_mapper=stream_workflow.source_to_vod,
     )
 
     # ---- health / system -----------------------------------------------
@@ -1168,10 +1257,15 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
     @app.post("/jobs/{job_id}/retry")
     def retry_job(job_id: int, standard: bool = False):
         """Run a failed or cancelled job again. `standard` runs it without
-        Vertical Live: the answer to a video Vertical Live refused as not 9:16."""
+        Vertical Live: the answer to a video Vertical Live refused as not 9:16
+        (_standard_retry)."""
         d = db()
         try:
-            new_id = queue.retry(d, job_id, drop=("vertical_live",) if standard else ())
+            drop, updates = (), None
+            if standard:
+                job = d.get_job(job_id)
+                drop, updates = _standard_retry(json.loads(job["payload"] or "{}") if job else {})
+            new_id = queue.retry(d, job_id, drop=drop, updates=updates)
         finally:
             d.close()
         if new_id is None:
@@ -3187,7 +3281,9 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
             "privacy": config.get("upload", {}).get("privacy", "public"),
             "content_language": config.get("content_language", "auto"),
             "translation_model": config.get("llm", {}).get("translation_model", ""),
-            "outro": False,
+            # Absent counts as OFF, matching how the pipeline reads it
+            # (video.outro.enabled), so the toggle shows what clips will get.
+            "outro": config.get("clips", {}).get("outro", False),
             "min_score": int(config.get("clips", {}).get("min_score", 55)),
             "youtube_cookies": ytdlp_common.cookies(),  # as the engine uses it: "", "firefox" or "file"
         }

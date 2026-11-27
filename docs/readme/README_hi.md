@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Clips Kitty को स्टार करें और शेयर करें ⭐ लक्ष्य: 150
+### Clips Kitty को स्टार करें और शेयर करें ⭐ लक्ष्य: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **150 में से**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **750 में से**
 
 **कृपया repo को स्टार करें और शेयर करें।** इसमें आपका कुछ भी खर्च नहीं होता, और इसके पीछे
 कोई मार्केटिंग बजट नहीं है, इसलिए अगले छोटे YouTuber या स्ट्रीमर तक यह ख़बर पहुँचने का
 कि एक मुफ़्त विकल्प मौजूद है, इकलौता रास्ता लोगों की ज़ुबानी चर्चा है।
 
-**मैंने इसे छोटे YouTubers और स्ट्रीमर्स के लिए बनाया है** जो दूसरे विकल्पों या किसी एडिटर
+**मैंने इसे YouTubers, Twitch स्ट्रीमर्स और कंटेंट क्रिएटर्स के लिए बनाया है** जो दूसरे विकल्पों या किसी एडिटर
 का खर्च नहीं उठा सकते। यह Opus Clip, Vizard और Klap का मुफ़्त विकल्प है जो आपके अपने PC पर
 **Google Gemma** चलाता है: न सर्वर का खर्च, न हर क्लिप की फ़ीस, न AI इस्तेमाल की
 फ़ीस।
@@ -247,9 +249,9 @@ flowchart TD
   नहीं। जब बोलने वाला बदलता है तो फ़्रेमिंग उस तक पैन करने की बजाय सीधे उस पर **कट** हो जाती
   है, जैसे कोई एडिटर करता। सिर्फ़ क्रॉप वाली फ़्रेमिंग: तस्वीर कभी खींची नहीं जाती, कभी
   बिगड़ती नहीं।
-- **Podcast mode (पॉडकास्ट मोड)**: मल्टी-कैमरा फ़ुटेज में हर शॉट को एक व्यक्ति पर अपना स्थिर
-  क्रॉप मिलता है, ताकि कट बिना पैन किए सीधे किसी चेहरे पर आएँ। एक शॉट के भीतर विषय मुँह की
-  हरकत से चुना जाता है, और वह न मिले तो सबसे प्रमुख चेहरा।
+- **Podcast mode (पॉडकास्ट मोड)**: मल्टी-कैमरा फ़ुटेज में हर शॉट को उस व्यक्ति पर अपना स्थिर
+  क्रॉप मिलता है जिसे TalkNet बोलते हुए सुनता है, और कैमरा जिस फ़्रेम पर कट करता है, क्रॉप ठीक उसी पर बदलता है, बिना पैन किए।
+  लंबे शॉट में यह एक सेकंड या उससे ज़्यादा बोलने वाले नए व्यक्ति पर कट होता है; छोटी-सी हँसी पर नहीं हिलता।
 - **Vertical Live (वर्टिकल लाइव)**: ऐसी लाइवस्ट्रीम के लिए जो स्ट्रीम होते समय ही वर्टिकल थी
   (YouTube वर्टिकल लाइव, Twitch Dual Format, Streamlabs Dual Output, डाउनलोड किया गया
   Instagram या TikTok लाइव)। स्ट्रीम का अपना 9:16 लेआउट रखता है, फ़ेस ट्रैकिंग छोड़ देता है, और
@@ -959,6 +961,7 @@ Studio dock जो आपकी स्ट्रीम ख़त्म होन�
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -997,12 +1000,8 @@ Studio dock जो आपकी स्ट्रीम ख़त्म होन�
 और इंस्टॉलर में क्या-क्या शामिल है, इसके लिए [NOTICE](../../NOTICE)।
 
 Basketball में गेंद, हूप और खिलाड़ियों की पहचान
-[E-BARD डिटेक्शन मॉडल](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) करता है, जिसे Gabriele Giudici ने बनाया है ([कोड](https://github.com/GabrieleGiudic/E-BARD),
-[डेटासेट](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), और यह बिना किसी
-बदलाव के [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) के तहत इस्तेमाल होता है। E-BARD,
-BARD का विस्तार है (Giudici, Maurino और Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713))। इसे खुले तौर पर
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) डिटेक्शन मॉडल (YOLOv8n) करता है, और यह बिना किसी
+बदलाव के CC BY 4.0 के तहत इस्तेमाल होता है। इसे खुले तौर पर
 प्रकाशित करने के लिए धन्यवाद। बाकी हर शामिल घटक और उसका लाइसेंस [NOTICE](../../NOTICE) में है।
 
 तीन हिस्से अलग लाइसेंस में हैं, ताकि Clips Kitty पर कुछ बनाना आसान बना रहे:

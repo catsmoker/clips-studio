@@ -20,21 +20,25 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
+
+<a href="https://youtu.be/BVlAzSWb-d8"><img src="docs/demo/clips-kitty-gta6-setup-guide.gif" alt="Watch the Clips Kitty setup guide on YouTube: turn a gaming stream into a captioned vertical clip" width="100%"></a>
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-### Star and share Clips Kitty ⭐ Goal: 150
+### Star and share Clips Kitty ⭐ Goal: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **of 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **of 750**
 
 **Please star the repo and share it.** It costs you nothing, and there is no
 marketing budget behind this, so word of mouth is the only way the next small
 YouTuber or streamer finds out a free option exists.
 
-**I made it for small YouTubers and streamers** who cannot afford the other
-options or an editor. It is a free Opus Clip, Vizard and Klap alternative that
-runs **Google Gemma** on your own PC: no server cost, no per-clip fee, no AI
-usage fee.
+**I made it for YouTubers, Twitch streamers, and content creators** who cannot
+afford the other options or an editor. It is a free Opus Clip, Vizard and Klap
+alternative that runs **Google Gemma** on your own PC: no server cost, no
+per-clip fee, no AI usage fee.
 
 > **Clips Kitty was called Clips Studio until version 1.1.3**, renamed to meet
 > Microsoft Store naming requirements. Same app, same repository, same data.
@@ -74,6 +78,10 @@ there is no cap on how many clips you make.
           with live CPU, RAM, GPU and storage readouts beside it.">
 
 <sub>38 clips from one video in 19 minutes, on one PC, with nothing uploaded.</sub>
+
+<a href="docs/GAMING.md"><img src="docs/store-screenshots/gaming-layout.png" width="100%" alt="Clips Kitty's Gaming / Reaction layout picker, with adjustable Webcam and Game boxes, layout presets, and a vertical clip preview"></a>
+
+<sub>Frame your webcam and game, then preview the vertical clip before generating it.</sub>
 
 ---
 
@@ -219,9 +227,9 @@ through Ollama.
   from movement. When the speaker changes the framing **cuts** to them instead of
   panning across, the way an editor would. Crop-only framing: never stretched, never
   distorted.
-- **Podcast mode**: for multi-camera footage, each shot gets its own steady crop on one
-  person, so cuts land on a face with no panning. Within a shot the subject is chosen by
-  mouth motion, falling back to the most prominent face.
+- **Podcast mode**: for multi-camera footage, each shot gets its own steady crop on whoever
+  TalkNet hears talking, changing on the very frame the camera cuts, with no panning. In a
+  long shot it cuts to a new speaker who talks for a second or more; a quick laugh doesn't.
 - **Vertical Live**: for a livestream that was already vertical when it was streamed (a
   YouTube vertical live, Twitch Dual Format, Streamlabs Dual Output, a downloaded
   Instagram or TikTok live). Keeps the stream's own 9:16 layout, skips face tracking, and
@@ -897,6 +905,7 @@ Packaging and release documentation:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 ## Roadmap detail
 
@@ -931,12 +940,8 @@ calls is below, because "why not yet" is usually more useful than "not yet".
 in practice and what the installer bundles.
 
 Basketball's ball, hoop and player detection is the
-[E-BARD detection model](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) by Gabriele Giudici ([code](https://github.com/GabrieleGiudic/E-BARD),
-[dataset](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), used unmodified
-under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). E-BARD extends BARD
-(Giudici, Maurino and Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Thank you for
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) detection model (YOLOv8n), used unmodified
+under CC BY 4.0. Thank you for
 publishing it openly. Every other bundled component and its licence is in [NOTICE](NOTICE).
 
 Three parts are licensed separately, so that building on Clips Kitty stays easy:
@@ -973,3 +978,5 @@ Thank you to everyone who stars, shares, reports bugs and translates Clips Kitty
     <img alt="Clips Kitty GitHub star history" src="https://api.star-history.com/chart?repos=ColinGPT9/clips-studio&amp;type=date" />
   </picture>
 </a>
+
+Optional CPU narration for video production: [local Kokoro setup](docs/LOCAL_NARRATION.md). This host utility needs no subscription or provider key.

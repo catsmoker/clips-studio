@@ -29,20 +29,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### امنح Clips Kitty نجمة وشاركه ⭐ الهدف: 150
+### امنح Clips Kitty نجمة وشاركه ⭐ الهدف: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **من 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **من 750**
 
 **أرجوك امنح المستودع نجمة وشاركه.** لن يكلّفك ذلك شيئًا، ولا توجد ميزانية تسويق
 خلف هذا المشروع، لذا فإن التوصية الشفهية هي الطريقة الوحيدة التي سيعرف بها صانع
 المحتوى الصغير التالي على YouTube أو صاحب البث المباشر أن هناك خيارًا مجانيًا.
 
-**صنعته لصنّاع المحتوى الصغار على YouTube وأصحاب البث المباشر** الذين لا يستطيعون
+**صنعته لأصحاب قنوات YouTube وأصحاب البث المباشر على Twitch وصنّاع المحتوى** الذين لا يستطيعون
 تحمّل تكلفة الخيارات الأخرى أو أجر محرّر فيديو. إنه بديل مجاني لـ Opus Clip وVizard
 وKlap يشغّل **Google Gemma** على حاسوبك الشخصي: بلا تكلفة خوادم، وبلا رسوم لكل مقطع،
 وبلا رسوم لاستخدام الذكاء الاصطناعي.
@@ -240,8 +242,8 @@ Twitch مقيسة بعدد المشاركين الفريدين، وخريطة "�
   إليه مباشرةً بدلًا من التحريك عبر المشهد، كما يفعل المحرّر. تأطير بالقص فقط: لا تمطيط
   أبدًا، ولا تشويه أبدًا.
 - **وضع البودكاست**: في اللقطات متعددة الكاميرات، تحصل كل لقطة على قصّ ثابت خاص بها على
-  شخص واحد، فتقع الانتقالات على وجه دون تحريك. وداخل اللقطة يُختار الشخص بحسب حركة الفم،
-  مع الرجوع إلى الوجه الأبرز.
+  الشخص الذي يسمعه TalkNet يتحدث، ويتغيّر القصّ على الإطار نفسه الذي تنتقل فيه الكاميرا، دون تحريك.
+  وفي اللقطة الطويلة ينتقل القصّ إلى متحدث جديد يتكلم ثانية أو أكثر، أما الضحكة القصيرة فلا تحرّكه.
 - **Vertical Live** (البث العمودي): لبثّ مباشر كان عموديًا أصلًا وقت بثّه (بث عمودي على
   YouTube، أو Twitch Dual Format، أو Streamlabs Dual Output، أو بث مباشر من Instagram أو
   TikTok تم تنزيله). يحتفظ بتخطيط البث نفسه بنسبة 9:16، ويتخطّى تتبّع الوجوه، ويواصل
@@ -921,6 +923,7 @@ skill) للعملاء الذين يدعمونها في [skills/clips-kitty/](../
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -956,12 +959,8 @@ skill) للعملاء الذين يدعمونها في [skills/clips-kitty/](../
 ذلك عمليًا وما يتضمنه المثبّت.
 
 كشف الكرة والحلقة واللاعبين في كرة السلة يقوم به
-[نموذج الكشف E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) من إعداد Gabriele Giudici ([الشيفرة](https://github.com/GabrieleGiudic/E-BARD)،
-[مجموعة البيانات](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection))، ويُستخدم دون
-تعديل بموجب [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). يُعدّ E-BARD امتدادًا لـ BARD
-(Giudici، Maurino وZuccolotto، *Computer Vision and Image Understanding*، 2026،
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). شكرًا على
+نموذج الكشف [E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n)، ويُستخدم دون
+تعديل بموجب CC BY 4.0. شكرًا على
 نشره بشكل مفتوح. كل مكوّن آخر مضمَّن وترخيصه موجود في [NOTICE](../../NOTICE).
 
 ثلاثة أجزاء مرخّصة بشكل منفصل، كي يظل البناء على Clips Kitty سهلًا:

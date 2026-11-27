@@ -26,18 +26,20 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Clips Kitty にスターをつけてシェアしてください ⭐ 目標：150
+### Clips Kitty にスターをつけてシェアしてください ⭐ 目標：750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 目標 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 目標 750**
 
 **ぜひリポジトリにスターをつけて、シェアしてください。** お金は一切かかりません。このプロジェクトにはマーケティング予算がまったくないので、次の小さな YouTuber や配信者が無料の選択肢があると知るには、口コミだけが頼りです。
 
-**私はこれを、小さな YouTuber や配信者のために作りました。** 他のツールや編集者に払うお金がない人たちです。Opus Clip、Vizard、Klap の無料の代替ツールで、自分の PC 上で **Google Gemma** を動かします。サーバー費用も、クリップごとの料金も、AI の利用料もかかりません。
+**私はこれを、YouTuber、Twitch の配信者、コンテンツクリエイターのために作りました。** 他のツールや編集者に払うお金がない人たちです。Opus Clip、Vizard、Klap の無料の代替ツールで、自分の PC 上で **Google Gemma** を動かします。サーバー費用も、クリップごとの料金も、AI の利用料もかかりません。
 
 > **Clips Kitty はバージョン 1.1.3 まで Clips Studio という名前でした。** Microsoft Store の命名要件に合わせて改名しました。アプリも、リポジトリも、データも同じです。
 
@@ -165,7 +167,7 @@ flowchart TD
 
 - **マルチモーダルなクリップ検出**：話の内容、音声の盛り上がり、映像の動き、画面上のリアクション、フック／オチの強さを組み合わせて、各瞬間を 0〜100 で採点します。品質ラインを超えたクリップはすべて残し、恣意的な上限はありません。
 - **話者を認識する顔トラッキング**：YOLOv8 の姿勢検出で被写体を中央に保ち、複数人の映像では**実際に話している人**をカメラが追います。誰が話しているかは、動きではなく、顔と音声の両方から TalkNet のアクティブ話者検出が判断します。話者が変わると、パンで横切るのではなく、編集者がするように**カット**で切り替えます。クロップのみのフレーミングで、引き伸ばしや歪みは一切ありません。
-- **Podcast mode（ポッドキャストモード）**：マルチカメラの映像では、ショットごとに 1 人に合わせた安定したクロップになるので、カットが切り替わるとパンなしで顔に収まります。ショット内では口の動きで被写体を選び、判断できなければ最も目立つ顔を選びます。
+- **Podcast mode（ポッドキャストモード）**：マルチカメラの映像では、ショットごとに、TalkNet が話していると判断した人に合わせた安定したクロップになります。クロップはカメラが切り替わるちょうどそのフレームで、パンせずに切り替わります。長いショットでは、1 秒以上話す新しい話者にカットで切り替わり、短い笑い声では動きません。
 - **Vertical Live（縦型ライブ）**：配信時点ですでに縦型だったライブ配信向けです（YouTube の縦型ライブ、Twitch Dual Format、Streamlabs Dual Output、ダウンロードした Instagram や TikTok のライブ）。配信そのものの 9:16 レイアウトを保ち、顔トラッキングは省略しつつ、瞬間選びはいつも通り行います。[docs/VERTICAL-LIVE.md](../../docs/VERTICAL-LIVE.md) をご覧ください。
 - **Sports（スポーツ）：サッカーとバスケットボール**：試合の大きな見せ場を 1 つずつ、前振りとリアクション込みの 1 本のクリップにします。
   - **サッカー**：ゴール、セーブ、カード、決定機。ゴールはスコア表示から読み取り、観客の反応でタイミングを特定し、9:16 クロップはボールを追います。All goals（全ゴール）、Best saves（ベストセーブ）、Cards（カード）などを選べ、瞬間をつないで試合のまとめやチーム・選手ごとのリールにもできます。
@@ -636,6 +638,7 @@ MCP サーバーは `127.0.0.1:8765` で動いているエンジンと通信す�
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -656,7 +659,7 @@ MCP サーバーは `127.0.0.1:8765` で動いているエンジンと通信す�
 
 **GNU AGPL-3.0-or-later** です。[LICENSE](../../LICENSE) と、それが実際に何を意味するか、インストーラーに何が同梱されているかを説明した [NOTICE](../../NOTICE) をご覧ください。
 
-バスケットボールのボール、リング、選手の検出には、Gabriele Giudici による [E-BARD 検出モデル](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)（YOLOv8n）（[コード](https://github.com/GabrieleGiudic/E-BARD)、[データセット](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)）を、改変せずに [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) のもとで使っています。E-BARD は BARD（Giudici、Maurino、Zuccolotto、*Computer Vision and Image Understanding*、2026、[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)）を拡張したものです。オープンに公開してくださったことに感謝します。そのほかの同梱コンポーネントとそのライセンスはすべて [NOTICE](../../NOTICE) に載っています。
+バスケットボールのボール、リング、選手の検出には、[E-BARD](https://github.com/GabrieleGiudic/E-BARD) 検出モデル（YOLOv8n）を、改変せずに CC BY 4.0 のもとで使っています。オープンに公開してくださったことに感謝します。そのほかの同梱コンポーネントとそのライセンスはすべて [NOTICE](../../NOTICE) に載っています。
 
 Clips Kitty を土台にした開発が手軽なままであるよう、3 つの部分は別のライセンスになっています。
 

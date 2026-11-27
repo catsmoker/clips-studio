@@ -18,7 +18,13 @@ from analysis.metadata import ClipMetadata, generate_metadata_batch
 from core import cancel, progress
 from core.binaries import ffprobe
 from core.models import ClipCandidate, RenderedClip, Segment
-from core.outcome import explain_no_clips, summarise_run
+from core.outcome import (
+    RendersFailedError,
+    explain_no_clips,
+    note_render_failures,
+    renders_failed_message,
+    summarise_run,
+)
 from core.paths import cached_source, discard
 from core.state import StateDB
 from llm.registry import create_backend
@@ -46,6 +52,29 @@ def _render_failure_reason(err: Exception) -> str:
             "ran out of memory while encoding. Close other applications, or "
             "lower video.parallel_renders in settings.yaml"
         )
+
+    # An FFmpeg that does not know an option Clips Kitty passes refuses the
+    # whole command, so every clip fails identically. FFmpeg 9 removing
+    # -vsync did exactly that (#281), and its last line, "Error splitting the
+    # argument list: Option not found", names neither the option nor a fix.
+    # Only the command-line parse failure means that: "Option not found" on
+    # its own is also how every FFmpeg, the shipped one included, refuses a
+    # bad filter option, and telling that person their FFmpeg is unsupported
+    # would send them the wrong way.
+    unknown = re.search(r"Unrecognized option '([^'\n]*)'", text)
+    if unknown or "error splitting the argument list: option not found" in lowered:
+        named = f"the option -{unknown.group(1).lstrip('-')}" if unknown else "an option Clips Kitty uses"
+        return (
+            f"this FFmpeg version is not supported: it does not know {named}. "
+            "Use the FFmpeg that ships with Clips Kitty (running from source: "
+            "python scripts/fetch_ffmpeg.py)"
+        )[:300]
+    # A filter refusing one of its options. FFmpeg's last line ("Error
+    # opening output files: Option not found") hides which; this line names
+    # the option and the filter.
+    refused = re.search(r"Error applying option '[^'\n]*' to filter '[^'\n]*'[^\n]*", text)
+    if refused:
+        return refused.group(0).strip()[:300]
 
     # Not a known signature: keep one line rather than a wall — but the LAST
     # meaningful one, not the first.
@@ -195,6 +224,44 @@ def convert_slow_source(video, config: dict) -> None:
         ensure_h264_source(video.path, config)
 
 
+def _whole_duration(path: Path) -> float:
+    import subprocess
+
+    result = subprocess.run(
+        [ffprobe(), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True, timeout=30,
+    )
+    duration = float(result.stdout.strip())
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("The whole clip's duration could not be measured.")
+    return duration
+
+
+def _short_render(made: float, actual: float) -> bool:
+    """A file that plays for under 90% of the clip it was made as. Its end
+    card is counted in `actual`, so a little missing at the end passes."""
+    return made > 0 and actual < made * 0.9
+
+
+def _check_length(db: StateDB, final_path: Path, made: float) -> None:
+    """Refuse a clip whose file is much shorter than the clip it claims to be.
+
+    Its card says the window's length, so a render that lost its frames
+    showed "64s" and played for 2 (#213), and nothing else compares the two.
+    Raising reports the render as failed, so the clip isn't saved; the short
+    file goes too, unless a clip already points at it. A file the probe
+    can't measure says nothing either way, and must not cost a clip."""
+    try:
+        actual = _whole_duration(final_path)
+    except Exception:
+        return
+    if not _short_render(made, actual):
+        return
+    if db.conn.execute("SELECT 1 FROM clips WHERE path = ?", (str(final_path),)).fetchone() is None:
+        Path(final_path).unlink(missing_ok=True)
+    raise RuntimeError(f"the clip came out {actual:.1f}s long instead of {made:.0f}s")
+
+
 def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> list[RenderedClip]:
     import time
 
@@ -214,6 +281,15 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     progress.emit(stage="downloaded", video_id=video.video_id, title=video.title, duration=video.duration)
 
     convert_slow_source(video, config)
+    whole = bool(config["clips"].get("whole"))
+    if whole:
+        config = {**config, "clips": {**config["clips"], "outro": False}}
+        for key in ("rate", "edit", "focus", "pipeline", "sport"):
+            config["clips"].pop(key, None)
+        video.duration = _whole_duration(video.path)
+        item = db.conn.execute("SELECT title FROM watch_items WHERE video_id = ?", (video.video_id,)).fetchone()
+        if item is not None and item["title"]:
+            video.title = item["title"]
 
     # Vertical Live (core/modes.py): the source has to actually be a 9:16
     # video. Checked before any work, so a wrong toggle costs seconds and says
@@ -319,6 +395,8 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     signals_out: dict = {}
 
     def _extract_signals() -> None:
+        if whole:
+            return
         try:
             from analysis.audio_features import extract_audio_features
             from analysis.visual_features import extract_visual_features
@@ -340,15 +418,24 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     # the background too — pure network wait, free during transcription.
     # Optional signal: any failure just means no bonus.
     hype_out: dict = {}
-    # A plugin pipeline picks the moments itself, so a gaming layout beside one
-    # gets none of gaming scoring's inputs (they would be read and thrown away).
-    gaming_scoring = modes.gaming_scoring(config) and not config["clips"].get("pipeline")
+    # A game-specific detector keeps Gaming's context and presentation,
+    # while finding moments through its specialized SDK pipeline.
+    gaming_detector = False
+    if modes.is_gaming(config) and config["clips"].get("pipeline"):
+        from plugins import gaming as gaming_plugins
+
+        gaming_detector = gaming_plugins.is_detector(config["clips"]["pipeline"], data_dir)
+    gaming_scoring = not whole and modes.gaming_scoring(config) and (
+        not config["clips"].get("pipeline") or gaming_detector
+    )
     # A match (the Sports toggle, sports/): scored for its moments with the
     # same evidence a gaming stream gets, plus the sport's own.
     sport_name = modes.sport(config)
     known_games = list(getattr(video, "games", None) or []) or db.video_games(video.video_id)
 
     def _fetch_hype() -> None:
+        if whole:
+            return
         try:
             from analysis.hype import audience_signals
 
@@ -451,7 +538,11 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         from plugins import steps as plugin_steps
 
         find_config = plugin_steps.shortlist_config(config)
-    if config["clips"].get("pipeline"):
+    if whole:
+        intent, rejections = None, []
+        candidates = [ClipCandidate(0.0, video.duration, 100, hook=video.title,
+                                    reason="Viewer-selected whole clip", source="viewer")]
+    elif config["clips"].get("pipeline"):
         # A plugin pipeline (plugins/) picks the moments in its own process;
         # titles, rendering and the library below are made as for any job.
         from plugins import runner as plugin_runner
@@ -461,6 +552,11 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
             config["clips"]["pipeline"], video=video, segments=segments, language=content_lang,
             config=find_config, data_dir=data_dir,
         )
+        if gaming_detector:
+            candidates, rejections = gaming_plugins.review(
+                candidates, video=video, segments=segments, llm=llm, config=find_config,
+                profile=gaming_profile, signals=signals_out.get("signals"), chat=chat, sounds=sounds,
+            )
     else:
         intent = clip_direction(config, llm, video.duration)
         candidates, rejections = find_clips(
@@ -563,6 +659,9 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         creator_context=(creator_ctx.summary if creator_ctx else ""),
         **({"rules": title_rules()} if title_rules is not None else {}),
     )
+    if whole:
+        for meta in metas:
+            meta.title = video.title
     # ...and its check of them against the game (basketball: who scored, who
     # leads): the ones that get it wrong are written again with these rules.
     check_titles = getattr(sport_profile, "check_titles", None) if sport_profile is not None else None
@@ -636,6 +735,9 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     # reasons are counted and reported once at the end.
     last_failure: str | None = None
     repeated_failures = 0
+    # Every failed render's reason, for the outcome after the loop: a run in
+    # which every clip failed must not read as "nothing went wrong" (#281).
+    render_failures: list[str] = []
     # Gaming / Split-Screen: find the streamer's webcam once, from several of
     # the video's clips together, before any of them renders. Off -> None,
     # exactly the argument every render has always been given.
@@ -673,9 +775,16 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         )
         try:
             final_path, render_opts_json = get_result()
+            seconds = _made_seconds(candidate, render_opts_json)
+            _check_length(db, final_path, seconds)
         except Exception as e:
             where = f"{candidate.start:.0f}s-{candidate.end:.0f}s"
             reason = _render_failure_reason(e)
+            if not isinstance(e, cancel.CancelledError):
+                # A render stopped by a cancel (a render PC's job cancelled
+                # on its side) is not a clip that failed: its text is only
+                # the video id, and it must not fail the run as one.
+                render_failures.append(reason)
             if reason == last_failure:
                 repeated_failures += 1      # reported once, after the loop
             else:
@@ -683,7 +792,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
                 repeated_failures = 0
                 print(f"      Render failed for {where}: {reason}")
             return
-        made_seconds[str(final_path)] = _made_seconds(candidate, render_opts_json)
+        made_seconds[str(final_path)] = seconds
         clip = _register_clip(db, video.video_id, candidate, final_path, meta,
                               render_opts_json, config)
         if clip:
@@ -722,6 +831,20 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
 
     if knowledge_thread is not None:
         knowledge_thread.join(timeout=600)  # normally finished during renders
+
+    if render_failures:
+        # The outcome was written before rendering and counts the moments
+        # chosen; record what failed, and when not one clip came out, fail
+        # the run with the reason instead of finishing it as "done" (#281).
+        outcome = note_render_failures(outcome, render_failures, len(made))
+        db.set_outcome(video.video_id, outcome)
+        if outcome.get("cause") == "render_failed":
+            print(f"      {explain_no_clips(outcome)}")
+            db.set_process_seconds(video.video_id, time.monotonic() - started)
+            db.set_video_status(video.video_id, "failed")
+            # Its own type, so a job that also makes the 16:9 output still
+            # makes it (server/jobs.py _both_formats).
+            raise RendersFailedError(renders_failed_message(outcome))
 
     # A match's story reels, when asked for (sports/core/reels.py): joined
     # from the clips just rendered.
@@ -1013,6 +1136,18 @@ def _try_gaming_render(intermediate: Path, render_path: Path, opts: dict, config
         return gaming_run.render(intermediate, render_path, g if isinstance(g, dict) else {}, config,
                                  ass_path=ass_path, vf_extra=vf_extra, normalize=normalize)
     except Exception as e:
+        if config.get("clips", {}).get("whole"):
+            # Detection can fail; preserve the entire frame using the existing
+            # fit composition. A render failure propagates instead of cropping.
+            from core.modes import probe_size
+            from gaming import compose, layout
+
+            width, height = probe_size(intermediate)
+            settings = {"preset": "blurred", "cam": None, "game_box": [0, 0, 1, 1], "panels": []}
+            plan = layout.plan(width, height, settings)
+            compose.render(intermediate, render_path, plan, ass_path=ass_path,
+                           vf_extra=vf_extra, normalize=normalize)
+            return {**settings, "layout": plan.kind, "used_preset": plan.preset, "used_cam": None}
         print(f"      (Gaming layout failed, using the standard layout: {e})")
         return None
 
@@ -1372,6 +1507,9 @@ def _render_files(
     # A clip saved with the removed Highlights post style renders with the
     # person's own caption style and no title card, and is saved without it.
     opts = _drop_post_style(render_opts or {})
+    if config["clips"].get("whole") or opts.get("whole"):
+        config = {**config, "clips": {**config["clips"], "whole": True, "outro": False}}
+        opts["whole"] = True
     # Deterministic timestamp-based name: re-runs overwrite instead of piling up.
     stem = f"clip_{int(candidate.start):05d}-{int(candidate.end):05d}"
     final_path = clip_dir / f"{stem}.mp4"
@@ -1398,9 +1536,9 @@ def _render_files(
     landscape = bool(opts.get("profile"))
     # Loudness: on unless this clip opted out (see settings/editor).
     normalize = bool(opts.get("normalize_audio", True))
-    # Podcast: opt-in, per video. Multi-cam/multi-person footage renders as a
-    # steady full-frame letterbox instead of tracking a subject (see
-    # video/podcast.py). Read from the job config or a persisted per-clip flag.
+    # Podcast: opt-in, per video. Multi-cam footage is framed shot by shot, one
+    # steady crop on whoever is talking in each (see video/podcast.py). Read
+    # from the job config or a persisted per-clip flag.
     # When false the tracking path below is entered exactly as before.
     podcast = bool(opts.get("podcast") or config["clips"].get("podcast"))
     # Vertical Live (core/modes.py): the source is already a finished 9:16
@@ -1532,7 +1670,7 @@ def _render_files(
     # end was moved past by hand is out of date: the pad is as ever then.
     from dataclasses import replace
 
-    pad = END_PAD
+    pad = 0 if config["clips"].get("whole") else END_PAD
     stop = opts.get("stop_by")
     if isinstance(stop, (int, float)) and float(stop) >= candidate.duration - 0.01:
         pad = max(0.0, min(pad, float(stop) - candidate.duration))
@@ -1570,11 +1708,11 @@ def _render_files(
             if gaming_kept is not None:
                 pass  # rendered in the gaming layout (split or game only)
             elif podcast:
-                # Separate podcast path (video/podcast.py): tracked crop for a
-                # single speaker, 50/50 split when two speakers can't share one
-                # crop, tight-region letterbox only as a last resort — and cuts
-                # SNAP instead of panning across the set. video/tracker.py is
-                # never modified; the stream branch below is untouched.
+                # Separate podcast path (video/podcast.py): per shot, one static
+                # crop on the person TalkNet hears talking, moving to a new
+                # speaker inside a long shot; every change SNAPS on its frame,
+                # with no split screen or letterbox. It reuses the tracker's
+                # helpers and score_faces; the stream branch below is untouched.
                 from video import podcast as podcast_mod
 
                 tracking_cfg = config["tracking"]
@@ -1594,8 +1732,8 @@ def _render_files(
                     vf_extra=vf_extra, normalize=normalize,
                 )
             else:
+                from video import cuts, tracker  # lazy: tracker imports torch
                 from video.cropper import render_vertical
-                from video.tracker import compute_tracking  # lazy: imports torch
 
                 crop_mode = opts.get("crop", "track")
                 # The play's moment, for a sport that frames around it; not
@@ -1622,11 +1760,14 @@ def _render_files(
                         tracking["path"] = [(t, x + shift) for t, x in tracking["path"]]
                 else:
                     tracking_cfg = config["tracking"]
-                    tracking = compute_tracking(
+                    tracking = tracker.compute_tracking(
                         intermediate,
                         model_name=tracking_cfg["detector"],
                         sample_fps=tracking_cfg["sample_fps"],
                         force_fit_blur=(crop_mode == "letterbox"),
+                        # On unless set off (ARCHITECTURE.md §5, video/cuts.py).
+                        shot_aware=cuts.shot_aware_on(tracking_cfg),
+                        no_subject=tracking_cfg.get("shot_aware_no_subject", "center"),
                     )
                     if crop_mode == "letterbox" and tracking["mode"] == "fit_blur":
                         # USER-forced letterbox means "show me the WHOLE frame" —
@@ -1651,10 +1792,13 @@ def _render_files(
                 plain = clip_dir / f"{stem}.plain.mp4"
                 scratch.append(plain)
                 cut_clip(source, padded, plain, vf_extra=vf_extra)
-                apply_edits(plain, edit, render_path, ass_path=ass_path, normalize=normalize)
+                # final: this pass writes the clip (or what the card joins),
+                # with its first frame at 0 in every app.
+                apply_edits(plain, edit, render_path, ass_path=ass_path, normalize=normalize,
+                            final=True)
             else:
                 cut_clip(source, padded, render_path, ass_path=ass_path, vf_extra=vf_extra,
-                         normalize=normalize)
+                         normalize=normalize, final=True)
     finally:
         # NEVER raise from here. This runs in a `finally`, so an exception
         # would REPLACE whatever the render actually failed with — and the

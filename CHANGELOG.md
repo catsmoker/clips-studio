@@ -3,8 +3,135 @@
 What changed, written for people who use Clips Studio rather than people who
 read the commits. Dates are release dates.
 
-This project is in **alpha**: versions move fast, and things listed as fixed
-were often broken in a way that only showed up on somebody else's machine.
+Clips Kitty is a stable release, and new versions come often. Things listed as
+fixed were often broken in a way that only showed up on somebody else's machine.
+
+---
+
+## Unreleased
+
+### Added
+
+- **Two new tools for AI agents (MCP).** `start_queue` presses the Queue page's Start
+  queue button, so a video an agent queued starts processing, and `clip_posts` tells
+  where each clip was posted and gives the link once a post is live. The MCP server
+  also reads emoji in requests correctly on Windows now; before, they could come
+  through garbled or stop the server.
+
+- **Optional Clip updates.** App-wide Approve/Deny cards, private Discord
+  updates and an Away from desk approval gate, with local-model wording and
+  plain-text fallback. Includes a configurable attorney joke popup. Off by default.
+
+- **Connect your Twitch account** (new).
+  In Settings → Connected accounts you register a free Twitch application once (the card
+  lists the steps), paste its Client ID, then sign in on Twitch's own page with a code.
+  No Clips Kitty account is needed, and the sign-in is kept encrypted on this PC. Twitch is
+  asked only for the permissions you tick, and none is ticked to start with. An account
+  that needs signing in again shows Reconnect, which asks for the same permissions.
+- **Watch my channel.** Adds your connected channel to Watched channels with the same
+  choices as Add a channel (from Settings: your Generate settings, and clips wait for
+  you). Its new videos are then found through your connection, and
+  through the public video list, as before, whenever the connection needs reconnecting or
+  Twitch doesn't answer, so the watch keeps going.
+  If you disable or uninstall a Gaming detector while the Watch form is open, it
+  returns to **All games (Clips Kitty)** so adding a channel still works.
+- **Viewer nominations.** With the chat permission ticked you can start and stop
+  collecting !clip, !chaos and !funny from your channel or a channel you watch, with command
+  counts and a timeline for each stream. After a broadcast ends, Clips Kitty looks
+  for its matching Twitch recording and keeps checking for up to six hours, including
+  across restarts. In Connected accounts, use **Bind recording** to check the recording
+  against your stream clock and confirm the offset. The complete downloaded recording
+  can then use those mapped nominations. These workflows still need live-account verification.
+- **For people who make pipelines:** a pipeline you allow can read your channel's Twitch
+  details, link to a moment of the Twitch VOD it is clipping, and make a Twitch clip of
+  that moment, all through Clips Kitty and never with your Twitch sign-in. Links and clips
+  work when the video is the whole Twitch broadcast, as Watched channels downloads it. A
+  pipeline can't clip your live stream.
+
+### Changed
+
+- **The Clips Kitty end card is now off by default.** Clips no longer end with the
+  2.9-second card unless you want it. If it was on, this update switches it off once.
+  To add it again, tick **Add the Clips Kitty end card to every clip** in Settings ›
+  Branding, and it stays on.
+- Plugin local-model requests now share their requested timeout between checking
+  model capabilities and generating an answer. A capability check that uses the
+  budget no longer starts another full-length request.
+- Plugins can reuse validated results in an app-managed cache without changing
+  their installed files, and can see the runner's actual deadline to finish
+  optional review before it expires. Unavailable cache storage does not stop a run.
+
+Clips are framed and chosen in two new ways, on for everyone. Either can be turned off
+with one line in your settings file: `%LOCALAPPDATA%\Clips Studio\settings.yaml` in the
+installed app (`config/settings.yaml` if you run Clips Kitty from its code). Restart Clips
+Kitty after you change it.
+
+- **Framing follows the cut, and a clip opens on the person's face.** In an edited video,
+  a new shot could open framed on where the last shot's person stood, and move to the new
+  person only about a second later, and many cuts were missed or caught a few frames late.
+  Now cuts are found to the frame, and the crop moves to the person in the new shot on the
+  cut itself. A clip usually opens on the person's face, where it used to open on their
+  body and slide over to the face during the first second. A shot with nobody in it opens
+  on the centre (or keeps the last framing, with `shot_aware_no_subject: hold` under
+  `tracking:`) until someone clearly visible appears. Framing takes about a third longer
+  on a video with many cuts, and a little longer on handheld footage. Only the standard
+  crop changes: Podcast (which has its own entry below), Gaming / Reaction layouts and Sports
+  frame their own way. To frame as before, add the line `shot_aware: false` under `tracking:`.
+- **Clip selection 2.** The moments found from the sound, the picture and chat are scored
+  by your AI model eight at a time, so they no longer all fall back to a flat 50 when a
+  local model runs out of room scoring them at once. A long video's later moments are no
+  longer crowded out by its first half, and a transcript pick scored below your minimum
+  score no longer hides a moment it overlaps. A clip's start no longer skips past the line
+  it was picked for, and a clip that would start partway into a sentence goes back to where
+  the sentence begins, up to 8 seconds earlier. Videos scored as gaming (Gaming / Reaction,
+  or Vertical Live's Gaming / reaction choice) and Sports matches choose clips as before,
+  and so does Longform unless you add `longform_selection: 2` under `scoring:`. To choose
+  clips as before, add the line `selection: 1` under `scoring:`.
+- Podcast mode now frames whoever is talking in each shot (not the person moving their
+  mouth most), follows a new speaker in a long shot, and snaps on every camera cut.
+
+### Fixed
+
+- **Clips are made again with FFmpeg 9, and a run whose clips all fail now says so** (#281).
+  FFmpeg 9 dropped a setting Clips Kitty used on every clip, so on a PC running Clips Kitty
+  from the source code with its own, newer FFmpeg, every clip failed, and the app said
+  "No clips from this video, and nothing went wrong". The installed app was not affected:
+  it brings its own FFmpeg. Clips Kitty now uses the setting's newer name, which works on
+  old and new FFmpeg alike. When every clip of a video fails while being made, the job now
+  fails with the reason in plain words, and the video says the clips failed and what to do,
+  instead of suggesting a lower Minimum score. A job that also makes the 16:9 version still
+  makes it, and then says the 9:16 Shorts failed. If the reason is an FFmpeg Clips Kitty does
+  not support, it says so and points to the FFmpeg that comes with Clips Kitty
+  (`python scripts/fetch_ffmpeg.py` when running from source), which is now fixed to one
+  tested version and checked before use, so a build can't pick up a newer FFmpeg by surprise.
+- **A video added with "Upload video file" now keeps every setting you chose for it.**
+  The chosen Gaming detector or Marketplace pipeline, Sports, the clip direction, Gaming
+  scoring and the Rate, Understand and Suggest edits plugins were left out for uploaded
+  files, so they ran with Clips Kitty's own scoring instead. Pasted links were not affected.
+- **Longform no longer fails with "concat join failed" when a video's title has an
+  apostrophe** (#197), as in "I'll" or "Let's". Clips of such a video also keep their
+  end card, which they had quietly been made without, and its story reels join again.
+- **A clip no longer plays for a few seconds while its card says a minute** (#213). When
+  the graphics card stopped decoding a clip partway, the rest was dropped and the clip
+  was saved anyway. It now finishes on the processor, and a clip that still comes out
+  much shorter than planned is reported as failed instead of saved.
+- **"Use standard processing" on a gaming video that Vertical Live turned away now makes
+  it with Gaming / Reaction,** the split-screen layout. It used to score the clips as a
+  game but frame them with the plain crop, facecam and all.
+- **A bug report sent from the app now describes the video you picked in it,** not
+  whichever video was processed last.
+- **Basketball clips that cut to a close-up no longer start the close-up off-centre and
+  jump onto the player.** A close-up that moved fast from its first frame was taken for a
+  fade, and the crop kept the wide shot's framing over it until the "fade" ended.
+- A basketball close-up no longer slides off the player onto a fan or the empty seats at
+  the side of the picture.
+- **Clips no longer open with a black moment on Reels, TikTok, Shorts and other apps,**
+  and story reels no longer flash a frame of the end card between moments.
+- **In Soccer clips the crop now jumps to the new shot on the cut instead of sliding
+  across it**, a cut straight out of a fast pan included, and on a fade into a replay it
+  jumps as the fade completes. A fast pan is no longer taken for a cut, which made the
+  crop jump and start looking for the ball again. Each shot also opens on the play,
+  where it could open beside it and slide over during its first seconds.
 
 ---
 
@@ -232,8 +359,8 @@ other languages.
   broadcasts, each with its score in its own place, is read in both, and a team's own
   network, whose camera shows the players closer, is told court from crowd as well as a
   national broadcast. A game filmed 9:16 keeps its picture. It runs on the same Whisper and AI
-  model as everything else, and finds the ball, the hoop and the players with the E-BARD
-  detection model by Gabriele Giudici (CC BY 4.0, credited in the README and NOTICE).
+  model as everything else, and finds the ball, the hoop and the players with the [E-BARD](https://github.com/GabrieleGiudic/E-BARD)
+  detection model (CC BY 4.0, credited in the README and NOTICE).
   Measured on 32 clips of an NBA Finals broadcast: the ball stayed in the crop in 94% of
   the frames checked (49% with the first crop), the rim in 98% of them as the ball reached
   it (43%) and the backboard in 96% (32%). See

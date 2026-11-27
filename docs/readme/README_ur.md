@@ -29,20 +29,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Clips Kitty کو اسٹار کریں اور شیئر کریں ⭐ ہدف: 150
+### Clips Kitty کو اسٹار کریں اور شیئر کریں ⭐ ہدف: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **150 میں سے**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **750 میں سے**
 
 **براہِ کرم ریپو کو اسٹار کریں اور اسے شیئر کریں۔** اس پر آپ کا کچھ خرچ نہیں ہوتا، اور
 اس کے پیچھے کوئی مارکیٹنگ بجٹ نہیں ہے، اس لیے زبانی بات ہی وہ واحد راستہ ہے جس سے اگلے
 چھوٹے YouTuber یا اسٹریمر کو پتا چلے کہ ایک مفت آپشن بھی موجود ہے۔
 
-**میں نے اسے چھوٹے YouTubers اور اسٹریمرز کے لیے بنایا ہے** جو دوسرے آپشنز یا کسی ایڈیٹر کا
+**میں نے اسے YouTubers، Twitch اسٹریمرز اور کانٹینٹ کریئیٹرز کے لیے بنایا ہے** جو دوسرے آپشنز یا کسی ایڈیٹر کا
 خرچ نہیں اٹھا سکتے۔ یہ Opus Clip، Vizard اور Klap کا مفت متبادل ہے جو آپ کے اپنے PC پر
 **Google Gemma** چلاتا ہے: نہ سرور کا خرچ، نہ فی کلپ فیس، نہ AI کے استعمال کی فیس۔
 
@@ -240,9 +242,9 @@ OpenRouter، آپ کے اکاؤنٹ سے سائن ان، اور پبلشنگ، �
   ایکٹو اسپیکر ڈیٹیکشن چہرے اور آواز دونوں کو ملا کر کرتا ہے، حرکت سے نہیں۔ جب بولنے والا
   بدلتا ہے تو فریمنگ ادھر سے ادھر پین کرنے کے بجائے سیدھا اس پر **کٹ** کرتی ہے، جیسے ایک
   ایڈیٹر کرتا۔ فریمنگ صرف کراپ سے: کبھی کھینچی نہیں جاتی، کبھی بگاڑی نہیں جاتی۔
-- **Podcast mode (پوڈکاسٹ موڈ)**: کئی کیمروں والی فوٹیج کے لیے ہر شاٹ کو ایک ہی شخص پر اپنا
-  مستحکم کراپ ملتا ہے، اس لیے کٹس بغیر پین کے کسی چہرے پر آتے ہیں۔ ایک شاٹ کے اندر موضوع
-  منہ کی حرکت سے چنا جاتا ہے، ورنہ سب سے نمایاں چہرہ۔
+- **Podcast mode (پوڈکاسٹ موڈ)**: کئی کیمروں والی فوٹیج کے لیے ہر شاٹ کو اس شخص پر اپنا
+  مستحکم کراپ ملتا ہے جسے TalkNet بولتے ہوئے سنتا ہے، اور کراپ بغیر پین کے ٹھیک اسی فریم پر بدلتا ہے جہاں کیمرہ کٹ کرتا ہے۔
+  لمبے شاٹ میں یہ ایک سیکنڈ یا اس سے زیادہ بولنے والے نئے شخص پر کٹ کرتا ہے؛ ایک چھوٹی سی ہنسی پر نہیں ہلتا۔
 - **Vertical Live**: اس لائیو اسٹریم کے لیے جو اسٹریم کے وقت ہی عمودی تھی (YouTube کی عمودی
   لائیو، Twitch Dual Format، Streamlabs Dual Output، ڈاؤن لوڈ کی ہوئی Instagram یا TikTok
   لائیو)۔ اسٹریم کا اپنا 9:16 لے آؤٹ برقرار رکھتا ہے، فیس ٹریکنگ چھوڑ دیتا ہے، اور لمحات اب
@@ -945,6 +947,7 @@ issues چھوٹے اور واضح دائرے والے ہیں۔
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -982,12 +985,8 @@ issues چھوٹے اور واضح دائرے والے ہیں۔
 پر اس کا کیا مطلب ہے اور انسٹالر میں کیا شامل ہے۔
 
 Basketball میں گیند، ہوپ اور کھلاڑیوں کی پہچان
-[E-BARD ڈیٹیکشن ماڈل](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) کرتا ہے، جسے Gabriele Giudici نے بنایا ہے ([کوڈ](https://github.com/GabrieleGiudic/E-BARD)،
-[ڈیٹاسیٹ](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection))، اور یہ بغیر کسی
-تبدیلی کے [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) کے تحت استعمال ہوتا ہے۔ E-BARD،
-BARD کی توسیع ہے (Giudici، Maurino اور Zuccolotto، *Computer Vision and Image Understanding*، 2026،
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713))۔ اسے کھلے عام
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) ڈیٹیکشن ماڈل (YOLOv8n) کرتا ہے، اور یہ بغیر کسی
+تبدیلی کے CC BY 4.0 کے تحت استعمال ہوتا ہے۔ اسے کھلے عام
 شائع کرنے کا شکریہ۔ باقی ہر شامل کردہ جزو اور اس کا لائسنس [NOTICE](../../NOTICE) میں ہے۔
 
 تین حصوں کا لائسنس الگ ہے، تاکہ Clips Kitty کے اوپر بنانا آسان رہے:

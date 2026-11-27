@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Mettez une étoile à Clips Kitty et partagez-le ⭐ Objectif : 150
+### Mettez une étoile à Clips Kitty et partagez-le ⭐ Objectif : 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **sur 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **sur 750**
 
 **Merci de mettre une étoile au dépôt et de le partager.** Cela ne vous coûte rien, et il
 n'y a aucun budget marketing derrière ce projet : le bouche-à-oreille est donc le seul
 moyen pour le prochain petit YouTubeur ou streamer de découvrir qu'une option gratuite existe.
 
-**Je l'ai créé pour les petits YouTubeurs et streamers** qui n'ont pas les moyens des
+**Je l'ai créé pour les YouTubeurs, les streamers Twitch et les créateurs de contenu** qui n'ont pas les moyens des
 autres solutions ni d'un monteur. C'est une alternative gratuite à Opus Clip, Vizard et
 Klap qui fait tourner **Google Gemma** sur votre propre PC : pas de coût de serveur, pas de
 frais par clip, pas de frais d'utilisation de l'IA.
@@ -258,9 +260,9 @@ le GPU via Ollama.
   **coupe** vers elle au lieu de faire un panoramique, comme le ferait un monteur.
   Recadrage uniquement : jamais étiré, jamais déformé.
 - **Mode podcast** : pour les tournages multicaméras, chaque plan reçoit son propre
-  recadrage fixe sur une personne, si bien que les coupes tombent sur un visage sans
-  panoramique. Dans un plan, la personne est choisie selon le mouvement de la bouche, ou à
-  défaut selon le visage le plus visible.
+  recadrage fixe sur la personne que TalkNet entend parler ; il change à l'image près, sur
+  la coupe de la caméra, sans panoramique. Dans un plan long, il passe à une nouvelle
+  personne qui parle une seconde ou plus ; un rire bref ne le fait pas bouger.
 - **Vertical Live** (live vertical) : pour un live qui était déjà vertical lors de sa
   diffusion (un live vertical YouTube, Twitch Dual Format, Streamlabs Dual Output, un live
   Instagram ou TikTok téléchargé). Il conserve la mise en page 9:16 du stream, saute le
@@ -1013,6 +1015,7 @@ Documentation sur l'empaquetage et la publication des versions :
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -1055,12 +1058,8 @@ généralement plus utile que « pas encore ».
 cela signifie en pratique et ce que l'installateur inclut.
 
 La détection du ballon, du panier et des joueurs au basket est le
-[modèle de détection E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) de Gabriele Giudici ([code](https://github.com/GabrieleGiudic/E-BARD),
-[jeu de données](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), utilisé sans
-modification sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). E-BARD étend BARD
-(Giudici, Maurino et Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Merci de l'avoir
+modèle de détection [E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n), utilisé sans
+modification sous CC BY 4.0. Merci de l'avoir
 publié ouvertement. Tous les autres composants inclus et leur licence figurent dans
 [NOTICE](../../NOTICE).
 

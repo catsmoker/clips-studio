@@ -26,18 +26,20 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### กดดาวและแชร์ Clips Kitty ⭐ เป้าหมาย: 150
+### กดดาวและแชร์ Clips Kitty ⭐ เป้าหมาย: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **จาก 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **จาก 750**
 
 **ช่วยกดดาวให้ repo นี้และแชร์ต่อด้วยนะครับ** คุณไม่เสียอะไรเลย และโปรเจกต์นี้ไม่มีงบการตลาด การบอกต่อจึงเป็นทางเดียวที่ YouTuber หรือสตรีมเมอร์ตัวเล็ก ๆ คนต่อไปจะรู้ว่ามีตัวเลือกฟรีอยู่
 
-**ผมทำมันขึ้นมาเพื่อ YouTuber และสตรีมเมอร์ตัวเล็ก ๆ** ที่ไม่มีเงินจ่ายเครื่องมืออื่นหรือจ้างคนตัดต่อ มันคือทางเลือกแทน Opus Clip, Vizard และ Klap ที่ฟรี ซึ่งรัน **Google Gemma** บนพีซีของคุณเอง: ไม่มีค่าเซิร์ฟเวอร์ ไม่มีค่าธรรมเนียมต่อคลิป ไม่มีค่าใช้งาน AI
+**ผมทำมันขึ้นมาเพื่อ YouTuber สตรีมเมอร์ Twitch และผู้สร้างคอนเทนต์** ที่ไม่มีเงินจ่ายเครื่องมืออื่นหรือจ้างคนตัดต่อ มันคือทางเลือกแทน Opus Clip, Vizard และ Klap ที่ฟรี ซึ่งรัน **Google Gemma** บนพีซีของคุณเอง: ไม่มีค่าเซิร์ฟเวอร์ ไม่มีค่าธรรมเนียมต่อคลิป ไม่มีค่าใช้งาน AI
 
 > **Clips Kitty เคยชื่อ Clips Studio จนถึงเวอร์ชัน 1.1.3** และเปลี่ยนชื่อเพื่อให้ตรงตามข้อกำหนดการตั้งชื่อของ Microsoft Store แอปเดิม repository เดิม ข้อมูลเดิม
 
@@ -165,7 +167,7 @@ LLM ในเครื่องจะเห็นทรานสคริปต�
 
 - **ตรวจจับคลิปแบบหลายมิติ**: ให้คะแนนช่วงเวลา 0–100 โดยรวมสิ่งที่พูด ความตื่นเต้นในเสียง ความเคลื่อนไหวในภาพ ปฏิกิริยาบนหน้าจอ และความแรงของจุดเปิด/จุดพีกเข้าด้วยกัน ทุกคลิปที่ผ่านเกณฑ์คุณภาพจะถูกเก็บไว้ โดยไม่มีเพดานแบบตั้งขึ้นลอย ๆ
 - **ติดตามใบหน้าโดยรู้ว่าใครพูด**: การตรวจจับท่าทางของ YOLOv8 ช่วยให้ตัวแบบอยู่กลางเฟรม และในฟุตเทจที่มีหลายคน กล้องจะตาม **คนที่กำลังพูดอยู่จริง ๆ** ซึ่งตัดสินโดยการตรวจจับผู้พูดของ TalkNet จากใบหน้าและเสียงร่วมกัน ไม่ใช่จากการเคลื่อนไหว เมื่อผู้พูดเปลี่ยน เฟรมจะ **ตัด** ไปหาคนนั้นแทนการแพนข้ามไป แบบที่คนตัดต่อทำ เฟรมแบบครอปอย่างเดียว: ไม่ยืด ไม่บิดเบี้ยว
-- **โหมดพอดแคสต์**: สำหรับฟุตเทจหลายกล้อง แต่ละช็อตจะได้การครอปที่นิ่งของตัวเองบนคนคนเดียว การตัดจึงลงที่ใบหน้าโดยไม่มีการแพน ภายในช็อตหนึ่ง ตัวแบบจะถูกเลือกจากการขยับปาก หากไม่ได้ก็ใช้ใบหน้าที่เด่นที่สุด
+- **โหมดพอดแคสต์**: สำหรับฟุตเทจหลายกล้อง แต่ละช็อตจะได้การครอปที่นิ่งของตัวเองบนคนที่ TalkNet ได้ยินว่ากำลังพูด และการครอปจะเปลี่ยนตรงเฟรมที่กล้องตัดพอดีโดยไม่มีการแพน ในช็อตยาว การครอปจะตัดไปหาผู้พูดคนใหม่ที่พูดนานหนึ่งวินาทีขึ้นไป ส่วนเสียงหัวเราะสั้น ๆ จะไม่ทำให้การครอปขยับ
 - **Vertical Live**: สำหรับไลฟ์สตรีมที่เป็นแนวตั้งอยู่แล้วตั้งแต่ตอนสตรีม (ไลฟ์แนวตั้งของ YouTube, Twitch Dual Format, Streamlabs Dual Output, ไลฟ์ Instagram หรือ TikTok ที่ดาวน์โหลดมา) คงเลย์เอาต์ 9:16 ของสตรีมไว้ ข้ามการติดตามใบหน้า และยังคงเลือกช่วงเด็ดตามวิธีปกติ ดู [docs/VERTICAL-LIVE.md](../../docs/VERTICAL-LIVE.md)
 - **กีฬา: ฟุตบอลและบาสเกตบอล**: ทุกจังหวะสำคัญของการแข่งขันกลายเป็นคลิปของตัวเอง พร้อมการเล่นก่อนหน้าและปฏิกิริยา
   - **ฟุตบอล**: ประตู การเซฟ ใบเหลืองใบแดง และโอกาสทอง ประตูถูกอ่านจากกล่องสกอร์และระบุเวลาจากเสียงคนดู และการครอป 9:16 จะตามลูกบอล เลือก All goals, Best saves, Cards และอื่น ๆ แล้วให้ช่วงเหล่านั้นถูกรวมเป็นสรุปการแข่งขันและคลิปรวมของทีมหรือผู้เล่น
@@ -636,6 +638,7 @@ claude mcp add clips-kitty -- python main.py mcp
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -656,7 +659,7 @@ claude mcp add clips-kitty -- python main.py mcp
 
 **GNU AGPL-3.0-or-later** ดู [LICENSE](../../LICENSE) และ [NOTICE](../../NOTICE) ว่าในทางปฏิบัติหมายความว่าอย่างไร และตัวติดตั้งรวมอะไรไว้บ้าง
 
-การตรวจจับลูกบอล ห่วง และผู้เล่นของบาสเกตบอลใช้ [โมเดลตรวจจับ E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models) (YOLOv8n) โดย Gabriele Giudici ([โค้ด](https://github.com/GabrieleGiudic/E-BARD), [ชุดข้อมูล](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)) ใช้โดยไม่ได้แก้ไข ภายใต้ [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) E-BARD ต่อยอดจาก BARD (Giudici, Maurino และ Zuccolotto, *Computer Vision and Image Understanding*, 2026, [doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)) ขอบคุณที่เผยแพร่อย่างเปิดกว้าง ส่วนประกอบอื่นทุกตัวที่รวมมาและสัญญาอนุญาตของแต่ละตัวอยู่ใน [NOTICE](../../NOTICE)
+การตรวจจับลูกบอล ห่วง และผู้เล่นของบาสเกตบอลใช้โมเดลตรวจจับ [E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n) โดยไม่ได้แก้ไข ภายใต้ CC BY 4.0 ขอบคุณที่เผยแพร่อย่างเปิดกว้าง ส่วนประกอบอื่นทุกตัวที่รวมมาและสัญญาอนุญาตของแต่ละตัวอยู่ใน [NOTICE](../../NOTICE)
 
 มีสามส่วนที่ใช้สัญญาอนุญาตแยกต่างหาก เพื่อให้การต่อยอดจาก Clips Kitty ยังง่ายอยู่:
 

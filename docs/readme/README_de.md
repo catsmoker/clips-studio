@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Gib Clips Kitty einen Stern und teile es ⭐ Ziel: 150
+### Gib Clips Kitty einen Stern und teile es ⭐ Ziel: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **von 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **von 750**
 
 **Bitte gib dem Repo einen Stern und teile es.** Es kostet dich nichts, und hinter
 dem Projekt steht kein Marketingbudget. Mundpropaganda ist also der einzige Weg,
 wie der nächste kleine YouTuber oder Streamer erfährt, dass es eine kostenlose Option gibt.
 
-**Ich habe es für kleine YouTuber und Streamer gemacht**, die sich die anderen
+**Ich habe es für YouTuber, Twitch-Streamer und Content-Creator gemacht**, die sich die anderen
 Angebote oder einen Cutter nicht leisten können. Es ist eine kostenlose Alternative
 zu Opus Clip, Vizard und Klap, die **Google Gemma** auf deinem eigenen PC ausführt:
 keine Serverkosten, keine Gebühr pro Clip, keine KI-Nutzungsgebühr.
@@ -242,8 +244,8 @@ solange das noch geht. Ein Glossar schützt Kanalnamen, Sponsoren und Insider-Wi
   Wechselt der Sprecher, **schneidet** der Bildausschnitt zu ihm, statt hinüberzuschwenken, so wie es ein Cutter
   tun würde. Nur Zuschnitt: nie gestreckt, nie verzerrt.
 - **Podcast-Modus**: Bei Material mit mehreren Kameras bekommt jede Einstellung ihren eigenen ruhigen Zuschnitt
-  auf eine Person, sodass Schnitte ohne Schwenk auf einem Gesicht landen. Innerhalb einer Einstellung wird die
-  Person anhand der Mundbewegung gewählt, ersatzweise das auffälligste Gesicht.
+  auf die Person, die TalkNet sprechen hört. Er wechselt bildgenau mit dem Kameraschnitt, ohne Schwenk. In einer langen
+  Einstellung schneidet er zu einem neuen Sprecher, der mindestens eine Sekunde redet; ein kurzes Lachen bewegt ihn nicht.
 - **Vertical Live**: für einen Livestream, der schon beim Streamen vertikal war (ein vertikaler
   YouTube-Livestream, Twitch Dual Format, Streamlabs Dual Output, ein heruntergeladener Instagram- oder
   TikTok-Livestream). Behält das eigene 9:16-Layout des Streams, überspringt die Gesichtsverfolgung und
@@ -955,6 +957,7 @@ Dokumentation zu Paketierung und Release:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -993,12 +996,8 @@ Entscheidungen steht unten, weil „warum noch nicht“ meistens nützlicher ist
 in der Praxis bedeutet und was der Installer mitbringt.
 
 Die Ball-, Korb- und Spielererkennung im Basketball ist das
-[E-BARD-Erkennungsmodell](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) von Gabriele Giudici ([Code](https://github.com/GabrieleGiudic/E-BARD),
-[Datensatz](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), unverändert verwendet
-unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). E-BARD erweitert BARD
-(Giudici, Maurino und Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Danke, dass es offen
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD)-Erkennungsmodell (YOLOv8n), unverändert verwendet
+unter CC BY 4.0. Danke, dass es offen
 veröffentlicht wurde. Alle anderen mitgelieferten Komponenten und ihre Lizenzen stehen in [NOTICE](../../NOTICE).
 
 Drei Teile sind separat lizenziert, damit das Aufbauen auf Clips Kitty einfach bleibt:

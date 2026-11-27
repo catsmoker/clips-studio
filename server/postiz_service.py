@@ -21,7 +21,7 @@ The API key goes through core/secrets.py, not into the settings blob.
 import json
 import re
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from core import secrets
@@ -218,6 +218,19 @@ def status_payload(db, data_dir: Path) -> dict:
     }
 
 
+def resolve_project(db, client) -> str:
+    """Nothing to resolve: the self-hosted backends have no project concept.
+
+    The paid provider this replaced hung every account off a "project" it made
+    on first use, so the publish path had to ask for one. Postiz and OpenPost
+    key everything by workspace or by the account itself, so there is no id to
+    remember and nothing to create. The function stays because the code that
+    calls it is provider-agnostic, and a caller should not have to know which
+    backend is active.
+    """
+    return ""
+
+
 # ---- clip text -------------------------------------------------------------
 
 
@@ -243,15 +256,23 @@ def tags_of(clip) -> list[str]:
     return out
 
 
-def record_outcomes(db, clip_id: int, clip, result, *, scheduled_for: str = "") -> None:
+def record_outcomes(db, clip_id: int, clip, result, *, scheduled_for: str = "",
+                    caption="", visibility="", provider: str = "postiz") -> None:
     """Write one row per platform for a finished fan-out.
 
     `scheduled_for` is when the post is actually due, kept so a run spread over
     days is visible in Clips Kitty instead of only in Postiz's calendar.
+    `caption` is the text that actually went out and `visibility` the one that
+    was asked for, either as one value or {platform: value}. They are kept
+    because a post's own text is the only way to check afterwards that a
+    hashtag, a mention or a credit made it — upstream added the two columns and
+    the watcher passes them, so the service has to store them.
     """
+    from server import posts
+
     for outcome in result.outcomes:
         fields = {
-            "provider": "postiz",
+            "provider": provider,
             "video_id": (clip["video_id"] if clip is not None else "") or "",
             "start_s": (clip["start_s"] if clip is not None else 0) or 0,
             "end_s": (clip["end_s"] if clip is not None else 0) or 0,
@@ -267,7 +288,40 @@ def record_outcomes(db, clip_id: int, clip, result, *, scheduled_for: str = "") 
             fields["request_id"] = result.request_id
         if scheduled_for:
             fields["scheduled_for"] = scheduled_for
+        sent_caption = posts.for_platform(caption, outcome.platform)
+        if sent_caption:
+            fields["caption"] = sent_caption
+        sent_visibility = posts.for_platform(visibility, outcome.platform)
+        if sent_visibility:
+            fields["visibility"] = sent_visibility
         db.record_clip_publish(clip_id, outcome.platform, fields)
+
+
+def record_refresh(db, clip_id: int, result, *, known=None) -> int:
+    """Write what a status check learned: state, ids, link and error only.
+
+    A refresh must never write the post's identity, caption or time: the row's
+    clip_id may by now be a re-rendered clip with a different window, while
+    those fields describe the post that actually went out.
+
+    With `known`, the request's rows as stored, an outcome that only repeats
+    its row is not written, nor one for a platform sent again since under a
+    newer request (server/posts.py news). Returns how many were written.
+    """
+    from server import posts
+
+    outcomes = result.outcomes if known is None else posts.news(known, result)
+    for outcome in outcomes:
+        fields = {
+            "state": outcome.state,
+            "post_id": outcome.post_id,
+            "post_url": outcome.post_url,
+            "error": outcome.error,
+        }
+        if result.request_id:
+            fields["request_id"] = result.request_id
+        db.record_clip_publish(clip_id, outcome.platform, fields)
+    return len(outcomes)
 
 
 # ---- scheduling ------------------------------------------------------------
@@ -724,7 +778,55 @@ def _window_for(rows: list[dict]) -> tuple[str, str]:
     )
 
 
-def refresh_in_flight(db, data_dir: Path, *, limit: int = 60, publisher=None) -> dict:
+def due_in_flight(db, *, now=None, provider: str = "postiz") -> list[str]:
+    """The in-flight requests that are due, soonest first.
+
+    A watch spreads its clips over days, so the newest requests are the ones
+    due last: checking those first leaves a day-one post unchecked for a week.
+    A request is due at the earliest due time of its rows (server/posts.py);
+    one due more than two minutes from now is left out, since there is nothing
+    to learn about a post that has not gone out, and so is one due more than
+    fourteen days ago, as Upload-Post's are (posts.FOLLOW_DAYS).
+    """
+    from server import posts
+
+    current = posts.as_utc(now)
+    rows = db.conn.execute(
+        "SELECT request_id, created_at, scheduled_for FROM clip_publishes "
+        "WHERE request_id != '' AND state IN ('queued', 'processing') AND provider = ?",
+        (provider,),
+    ).fetchall()
+    earliest: dict[str, object] = {}
+    for row in rows:
+        due = posts.due_time(row, now=current)
+        if due is None:
+            continue
+        if row["request_id"] not in earliest or due < earliest[row["request_id"]]:
+            earliest[row["request_id"]] = due
+    horizon = current + timedelta(minutes=2)
+    return [
+        request_id
+        for request_id, due in sorted(earliest.items(), key=lambda pair: pair[1])
+        if due <= horizon
+    ]
+
+
+def refresh_missing_urls(db, data_dir: Path, *, now=None) -> dict:
+    """Ask again about posts the backend called published without a link.
+
+    Some providers answer "published" before a URL exists. Each of those is
+    asked about again for a day after it was due (server/posts.py
+    missing_url_requests) instead of being shown as "link not known yet"
+    forever.
+    """
+    from server import posts
+
+    ids = posts.missing_url_requests(db, PROVIDER_NAME, now=now)
+    return refresh_in_flight(db, data_dir, ids=ids, now=now)
+
+
+def refresh_in_flight(db, data_dir: Path, *, limit: int = 60, publisher=None,
+                      ids=None, now=None, last_checked: dict | None = None) -> dict:
     """Ask Postiz what became of everything still in the air.
 
     Without this a batch stays at "queued" forever: Postiz delivers at its own
@@ -737,6 +839,9 @@ def refresh_in_flight(db, data_dir: Path, *, limit: int = 60, publisher=None) ->
     from publish.errors import PublishError
 
     rows = pending_posts(db, limit=limit)
+    if ids is not None:
+        wanted = set(ids)
+        rows = [row for row in rows if row["request_id"] in wanted]
     if not rows:
         return {"checked": 0, "updated": 0, "still_waiting": 0, "failed": 0}
 

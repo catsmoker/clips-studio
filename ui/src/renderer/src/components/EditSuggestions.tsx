@@ -1,4 +1,5 @@
 import type { SuggestionCard } from '../lib/editSuggestions'
+import { t } from '../lib/i18n'
 
 /** The edits Marketplace plugins suggested for this clip, above the
  *  timeline: one card per suggestion in the order the plugins ran, with
@@ -34,7 +35,7 @@ export default function EditSuggestions({
   if (cards.length === 0 && hidden === 0) return null
   const button = 'bg-raised px-2.5 py-1 rounded-md hover:bg-raised/70 disabled:opacity-40'
   return (
-    <section className="space-y-2" aria-label="Suggested edits">
+    <section className="space-y-2" aria-label={t('Suggested edits')}>
       {cards.map((card) => (
         <div key={card.id} className="border border-raised/60 rounded-lg p-2.5 space-y-1 text-xs">
           <p className="font-medium text-ink">{card.title}</p>
@@ -57,7 +58,7 @@ export default function EditSuggestions({
                 className={`${button} text-accent font-medium`}
                 disabled={busy || Boolean(card.useOff)}
                 onClick={() => onUse(card.id)}
-                title="Draw this suggestion on the timeline. Nothing renders until you apply your edits."
+                title={t("Draw this suggestion on the timeline. Nothing renders until you apply your edits.")}
               >
                 Use
               </button>
@@ -67,7 +68,7 @@ export default function EditSuggestions({
                 className={button}
                 disabled={busy}
                 onClick={() => onTakeBack(card.id)}
-                title="Take out only what this suggestion put in. Your own changes stay."
+                title={t("Take out only what this suggestion put in. Your own changes stay.")}
               >
                 Take it back
               </button>
@@ -87,7 +88,7 @@ export default function EditSuggestions({
                 className="text-muted hover:text-ink px-1 disabled:opacity-40"
                 disabled={busy}
                 onClick={() => onHide(card.id)}
-                title="Put this suggestion away. A later run that suggests the same keeps it hidden."
+                title={t("Put this suggestion away. A later run that suggests the same keeps it hidden.")}
               >
                 Hide
               </button>

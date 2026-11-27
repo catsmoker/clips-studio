@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AwayToggle } from '../components/ApprovalCard'
 import { api, errorText } from '../lib/api'
 import type { AutomationStatus, StudioEvent, Watch as WatchRow, WatchPlatform } from '../lib/types'
 import { useEvents } from '../lib/useEvents'
 import WatchCard from '../components/watch/WatchCard'
 import WatchLive from '../components/watch/WatchLive'
+import ConnectedAccountsCard, { type WatchChoices } from '../components/ConnectedAccountsCard'
 import { useWoopAccounts } from '../components/watch/WatchPublishSettings'
 import WatchSchedule, { type ScheduleValue } from '../components/watch/WatchSchedule'
-import { seedOptions } from '../components/queue/AddVideos'
+import { seedOptions, withoutPipelineInSteps } from '../components/queue/AddVideos'
+import PipelineFields from '../components/PipelineFields'
+import { usePipelines } from '../lib/plugins'
 import type { JobOptions } from '../lib/types'
 import { platformLabel, POSTIZ_PLATFORMS } from '../lib/uploadpost'
 import { t } from '../lib/i18n'
 import { useAIStatus } from '../lib/useAIStatus'
+import { woopTargetLabel } from '../lib/woopTargets'
 import OpenRouterPrompt from '../components/OpenRouterPrompt'
 import SportFields from '../components/SportFields'
 import { fitSport, sportForVertical, startingSport, useSports, verticalSports, verticalValue } from '../lib/sports'
@@ -26,6 +31,7 @@ const ADD_MODES: { id: AddMode; label: string }[] = [
 const PLACEHOLDER: Record<WatchPlatform, string> = {
   youtube: 'https://www.youtube.com/@channel or @handle',
   twitch: 'https://www.twitch.tv/channel or channel name',
+  twitch_clips: 'https://www.twitch.tv/channel or channel name',
   kick: 'https://kick.com/channel or channel name'
 }
 
@@ -48,6 +54,11 @@ export default function Watch({
   const [version, setVersion] = useState(0)
   const [platform, setPlatform] = useState<WatchPlatform>('youtube')
   const [channel, setChannel] = useState('')
+  const [minViews, setMinViews] = useState(10000)
+  const [lookbackDays, setLookbackDays] = useState(7)
+  const [backfill, setBackfill] = useState(false)
+  const [maxPending, setMaxPending] = useState(5)
+  const clipWatch = platform === 'twitch_clips'
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -68,6 +79,17 @@ export default function Watch({
   // How its clips are made: the Generate bar's own settings to start with,
   // which is what "my settings" means everywhere else in the app.
   const [addClip, setAddClip] = useState<JobOptions>(() => seedOptions())
+  const gamingPipelines = usePipelines()
+  // Marketplace changes can remove the detector while this form stays open.
+  // Wait for the installed list, then return to Gaming's built-in finder.
+  useEffect(() => {
+    if (gamingPipelines === null) return
+    setAddClip((prev) => {
+      if (!prev.pipeline || gamingPipelines.some((p) => p.id === prev.pipeline?.id)) return prev
+      const { pipeline: _gone, ...next } = prev
+      return next
+    })
+  }, [gamingPipelines])
   // The sports the engine offers; the Sports switch shows only when it has one.
   const sports = useSports()
   const offeredSports = sports ?? []
@@ -156,21 +178,33 @@ export default function Watch({
     }
   }
 
+  // What the Add form says about a new channel's clips. The Twitch card's
+  // "Watch my channel" uses the same choices, so both ways in agree.
+  const addChoices = (): WatchChoices => ({
+    publish: {
+      mode,
+      platforms,
+      ...addSchedule,
+      hashtags: addHashtags
+        .split(/[\s,]+/)
+        .map((h) => h.replace(/^#/, '').trim())
+        .filter(Boolean),
+      ai_hashtags: !addOnlyMine
+    },
+    options: addClip
+  })
+
   const add = async (): Promise<void> => {
     if (!channel.trim()) return
     setAdding(true)
     setError(null)
     try {
-      const added = await api.addWatch(platform, channel.trim(), {
-        mode,
-        platforms,
-        ...addSchedule,
-        hashtags: addHashtags
-          .split(/[\s,]+/)
-          .map((h) => h.replace(/^#/, '').trim())
-          .filter(Boolean),
-        ai_hashtags: !addOnlyMine
-      }, addClip)
+      const choices = addChoices()
+      const clipOptions = { captions: addClip.captions !== false, whole: true, gaming: true }
+      const added = await api.addWatch(platform, channel.trim(),
+        clipWatch ? { ...choices.publish, footer: 'Clipped by {clipper} on twitch.tv/{source_channel}' } : choices.publish,
+        clipWatch ? clipOptions : choices.options,
+        clipWatch ? { min_views: minViews, lookback_days: lookbackDays, backfill, max_pending: maxPending } : undefined)
       setJustAdded(added.id)
       setChannel('')
       await refresh()
@@ -185,6 +219,7 @@ export default function Watch({
     <div className="p-6 space-y-5 w-full max-w-5xl">
       <div className="flex items-baseline gap-3 flex-wrap">
         <h1 className="text-xl font-bold">{t('Watched channels')}</h1>
+        <AwayToggle />
         <p className="text-sm text-muted">
           {t('When a channel posts, Clips Kitty clips the new video and publishes the clips the way you set it up.')}
         </p>
@@ -235,6 +270,15 @@ export default function Watch({
         ))}
 
       <WatchLive />
+
+      <ConnectedAccountsCard
+        compact
+        watchChoices={addChoices}
+        onWatchAdded={(id) => {
+          setJustAdded(id)
+          void refresh()
+        }}
+      />
 
       <section className="card space-y-3" aria-label={t('Watching')}>
         <div className="flex items-start justify-between gap-4">
@@ -299,13 +343,14 @@ export default function Watch({
         <h2 className="font-semibold">{t('Add a channel')}</h2>
         <div className="flex gap-2 flex-wrap">
           <select
-            className="input !w-36"
+            className="input !w-72"
             value={platform}
             onChange={(e) => setPlatform(e.target.value as WatchPlatform)}
             aria-label={t('Platform')}
           >
             <option value="youtube">YouTube</option>
             <option value="twitch">Twitch</option>
+            <option value="twitch_clips">Twitch clips (made by viewers)</option>
             <option value="kick">Kick</option>
           </select>
           <input
@@ -323,6 +368,31 @@ export default function Watch({
           </button>
         </div>
         <div className="space-y-2">
+          {clipWatch && <div className="space-y-2 text-sm">
+            <label className="flex items-center gap-2">Post a clip once it has
+              <input type="number" className="input !w-32" min={0} max={10000000} value={minViews}
+                aria-label={t("Post a clip once it has views")}
+                onChange={(e) => setMinViews(Math.max(0, Math.min(10000000, Number(e.target.value) || 0)))} /> views
+            </label>
+            <label className="flex items-center gap-2">Look back
+              <input type="number" className="input !w-24" min={1} max={90} value={lookbackDays}
+                aria-label={t("Look back days")}
+                onChange={(e) => setLookbackDays(Math.max(1, Math.min(90, Number(e.target.value) || 1)))} /> days
+            </label>
+            <label className="flex items-center gap-2">Keep at most
+              <input type="number" className="input !w-24" min={1} max={100} value={maxPending}
+                aria-label={t("Maximum upcoming clips")}
+                onChange={(e) => setMaxPending(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} /> upcoming clips
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={backfill} onChange={(e) => setBackfill(e.target.checked)}
+                aria-label={t("Also post clips already over the target from the lookback window")} />
+              Also post clips already over the target from the lookback window
+            </label>
+            <p className="text-muted">Viewer clips are posted whole, with no trimming.</p>
+            <p className="text-muted">Gaming layout · Viewer credited on every post · View counts can lag.</p>
+            <p className="text-muted">Overlapping clips of the same VOD moment are skipped. Other qualifying clips wait for space.</p>
+          </div>}
           <div className="flex items-center gap-3 flex-wrap">
             <span className="label">{t('When it posts')}</span>
             <select
@@ -371,7 +441,7 @@ export default function Watch({
                         )
                       }
                     />
-                    {platformLabel(id)}
+                    {woopTargetLabel(id, woop?.accounts)}
                   </label>
                 ))
               )}
@@ -391,7 +461,7 @@ export default function Watch({
                   ? ([['sport', 'Sports', Boolean(addClip.sport)]] as const)
                   : [])
               ] as const
-            ).map(([key, label, on]) => (
+            ).filter(([key]) => !clipWatch || key === 'captions').map(([key, label, on]) => (
               <label
                 key={key}
                 className="flex items-center gap-2 cursor-pointer"
@@ -448,7 +518,7 @@ export default function Watch({
               {t('Starts from your Generate settings. Caption style and more are in Clip settings after you add it.')}
             </span>
           </div>
-          {addClip.sport && offeredSports.length > 0 && (
+          {!clipWatch && addClip.sport && offeredSports.length > 0 && (
             <div className="flex items-center gap-3 flex-wrap">
               <SportFields
                 value={addClip.sport}
@@ -458,7 +528,27 @@ export default function Watch({
               />
             </div>
           )}
-          {addClip.vertical_live && (
+          {!clipWatch && addClip.gaming && (
+            <div className="flex items-center gap-3 flex-wrap">
+              <PipelineFields
+                value={addClip.pipeline ?? { id: '' }}
+                pipelines={gamingPipelines?.filter((p) => p.category === 'gaming' || p.id === addClip.pipeline?.id) ?? null}
+                label={t('Gaming detector')}
+                defaultChoiceLabel={t('All games (Clips Kitty)')}
+                showSettings={false}
+                name={t('Watched channel')}
+                onChange={(choice) => {
+                  const next = { ...addClip }
+                  if (choice.id) {
+                    next.pipeline = choice
+                    delete next.gaming_scoring
+                  } else delete next.pipeline
+                  setAddClip(withoutPipelineInSteps(next))
+                }}
+              />
+            </div>
+          )}
+          {!clipWatch && addClip.vertical_live && (
             <div className="flex items-center gap-3 flex-wrap">
               <span className="label shrink-0">{t('Vertical Live content')}</span>
               <select

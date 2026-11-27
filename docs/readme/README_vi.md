@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Gắn sao và chia sẻ Clips Kitty ⭐ Mục tiêu: 150
+### Gắn sao và chia sẻ Clips Kitty ⭐ Mục tiêu: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **trên 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **trên 750**
 
 **Hãy gắn sao cho repo và chia sẻ nó.** Bạn không mất gì cả, và dự án này không có
 ngân sách quảng cáo nào, nên truyền miệng là cách duy nhất để những YouTuber hay
 streamer nhỏ tiếp theo biết rằng có một lựa chọn miễn phí.
 
-**Tôi làm ra nó cho các YouTuber và streamer nhỏ**, những người không đủ tiền dùng các
+**Tôi làm ra nó cho các YouTuber, streamer Twitch và nhà sáng tạo nội dung**, những người không đủ tiền dùng các
 công cụ khác hay thuê người dựng video. Đây là lựa chọn thay thế miễn phí cho Opus Clip,
 Vizard và Klap, chạy **Google Gemma** ngay trên PC của bạn: không tốn tiền máy chủ, không
 tính phí theo clip, không tính phí sử dụng AI.
@@ -244,8 +246,8 @@ bằng phần cứng qua NVENC/AMF/QSV (tự phát hiện, có dự phòng CPU),
   động. Khi người nói thay đổi, khung hình **cắt** sang họ thay vì lia ngang, đúng như một
   người dựng video sẽ làm. Chỉ cắt khung: không bao giờ kéo giãn, không bao giờ méo hình.
 - **Chế độ podcast**: với cảnh quay nhiều camera, mỗi cảnh có khung cắt ổn định riêng trên
-  một người, nên các lần chuyển cảnh rơi đúng vào khuôn mặt mà không cần lia. Trong một cảnh,
-  nhân vật được chọn theo chuyển động miệng, nếu không được thì chọn khuôn mặt nổi bật nhất.
+  người mà TalkNet nghe thấy đang nói, và khung cắt đổi đúng tại khung hình camera chuyển cảnh, không lia.
+  Trong một cảnh dài, khung cắt chuyển sang người nói mới nếu họ nói từ một giây trở lên; một tiếng cười ngắn thì không.
 - **Vertical Live** (Live dọc): cho buổi livestream vốn đã ở dạng dọc khi phát (live dọc của
   YouTube, Twitch Dual Format, Streamlabs Dual Output, một buổi live Instagram hoặc TikTok đã
   tải về). Giữ nguyên bố cục 9:16 của buổi stream, bỏ qua theo dõi khuôn mặt, và vẫn chọn
@@ -951,6 +953,7 @@ Tài liệu về đóng gói và phát hành:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -988,13 +991,9 @@ Bản ngắn gọn có trong [ROADMAP.md](../../ROADMAP.md). Lý do đằng sau 
 **GNU AGPL-3.0-or-later**. Xem [LICENSE](../../LICENSE), và [NOTICE](../../NOTICE) để biết điều
 đó có ý nghĩa gì trong thực tế và bộ cài đặt đóng gói những gì.
 
-Phần nhận diện bóng, rổ và cầu thủ của bóng rổ là
-[mô hình nhận diện E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) của Gabriele Giudici ([mã nguồn](https://github.com/GabrieleGiudic/E-BARD),
-[bộ dữ liệu](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), được dùng
-nguyên bản, không chỉnh sửa, theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-E-BARD mở rộng BARD (Giudici, Maurino và Zuccolotto, *Computer Vision and Image Understanding*,
-2026, [doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Cảm ơn
+Phần nhận diện bóng, rổ và cầu thủ của bóng rổ là mô hình nhận diện
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n), được dùng
+nguyên bản, không chỉnh sửa, theo CC BY 4.0. Cảm ơn
 vì đã công bố mô hình một cách mở. Mọi thành phần đi kèm khác và giấy phép của chúng đều có
 trong [NOTICE](../../NOTICE).
 

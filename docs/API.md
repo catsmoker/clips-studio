@@ -147,7 +147,7 @@ That line is drawn now because it cannot be drawn retroactively. If something
 internal is genuinely useful to you, open an issue asking for it to be
 promoted, rather than pinning yourself to a version.
 
-This is alpha software. The line above is a commitment to *tell you*, not a
+The app moves fast. The line above is a commitment to *tell you*, not a
 guarantee of never changing.
 
 ## Conventions
@@ -249,7 +249,7 @@ values in `config/settings.yaml`:
 | `captions` | bool | burn captions in (default true) |
 | `caption_style` | object | font, size, colour, position, `words_per_caption`; `second_speaker` (bool) with `second_speaker_color` burns anyone but the main speaker in another colour |
 | `long_clips` | bool | 61–180s clips, for TikTok monetisation |
-| `podcast` | bool | multi-camera: letterbox, no subject tracking |
+| `podcast` | bool | multi-camera: each shot gets a steady crop on whoever is talking |
 | `longform` | object | `{"mode": ...}`: `short_clips`, `clips_140`, `highlights` or `edited_stream`; add `"shorts": true` to make the 9:16 Shorts in the same job |
 | `focus` | string | what the clips should be about, in plain words (up to 600 characters): a topic, a moment, a time range ("1:35-1:55", "near the end") or a style (funny, laughing, hype, reactions). It only adds points to what matches and never removes a clip; a must-have that was never said is reported in the video's `outcome.intent`, never invented |
 | `sport` | object | a match: `{"name": "soccer", "highlights": "goals", "period": "full", "teams": "Team A"}`. `highlights` is `best`, `goals`, `goals_celebrations`, `saves`, `chances`, `attacking`, `cards`, `penalties` or `custom` (with `request`, the moments in words); `period` is `full`, `first_half`, `second_half` or `extra_time`; `footage` is `auto` (the default), `broadcast` or `sideline` (club or phone footage); `events` is the match's events as text, one per line ("18:16 Goal", "45+2' yellow card"); `reels` is any of `recap`, `teams` and `players`, the story reels to join from the clips; `teams` is optional. `GET /sports` lists them. Not with `gaming` or `podcast`. See [SPORTS.md](SPORTS.md) |
@@ -1033,7 +1033,7 @@ Removes a queued job, or cancels a running one, and marks the stream
 ```json
 [
   {"id": "standard", "name": "Standard", "description": "Vertical clips with captions.", "options": {}},
-  {"id": "podcast", "name": "Podcast", "description": "Letterboxed framing for multi-camera podcasts, without subject tracking.", "options": {"podcast": true}},
+  {"id": "podcast", "name": "Podcast", "description": "For multi-camera podcasts: each shot gets a steady crop on whoever is talking.", "options": {"podcast": true}},
   {"id": "long_clips", "name": "Long clips", "description": "Clips between 61 and 180 seconds long.", "options": {"long_clips": true}},
   {"id": "highlights", "name": "Stream highlights", "description": "A horizontal highlights video of the stream.", "options": {"longform": {"mode": "highlights"}}}
 ]
@@ -1167,7 +1167,51 @@ watched. A channel that can't be found or read returns 400 with a message a
 person can read.
 
 The first look records everything already on the channel with status
-`earlier`. Adding a channel never queues its back catalogue.
+`earlier`. Existing video watches never queue their back catalogue on addition.
+
+For viewer-made Twitch clips, use the separate `twitch_clips` platform:
+
+```json
+{"platform":"twitch_clips","channel":"zackrawrr","min_views":10000,
+ "lookback_days":45,"backfill":true,"max_pending":5,"options":{"gaming":true,"captions":true},
+ "publish":{"mode":"auto","platforms":["youtube","tiktok"],"per_day":5}}
+```
+
+Requires any connected Twitch user account; a viewer account can read a public
+channel. `min_views` is 0–10,000,000 (default 0); `lookback_days` is 1–90
+(default 7). Under-target clips are never recorded and are re-read on each poll.
+Clips already qualifying on first look are `earlier` unless `backfill` is true.
+Backfills have `reached_at: 0`, distinguishing them from observed crossings.
+That provenance persists even when the upcoming limit defers a backfill to
+a later poll or an app restart; admission does not manufacture a crossing.
+Counts can lag on Twitch; a crossing timestamp is when this app first observed
+the clip qualifying, not an exact Twitch view event.
+
+Clip watches default to `min_minutes: 0` and `backlog: "all"`. Jobs always use
+`whole: true` and Gaming layout, without a finder, moment limits or trimming.
+One candidate spans `[0, ffprobe duration]`; captions and titles remain, the
+viewer title is the default post title, and no webcam uses full-frame fit.
+Whole mode disables end padding and the outro. Public clip URLs use IDs like
+`tw_clip_Slug`. Existing VOD, YouTube and Kick watches keep their behavior.
+
+Busy channels default to five upcoming clips (`max_pending`, 1–100), matching
+the default five posts/day. Processing, review and scheduled posts occupy a
+place until delivery; excess clips remain unrecorded and are rechecked when
+space opens. For deferred clips, `reached_at` is the qualifying admission poll,
+not the moment the target was crossed while the queue was full.
+Clips overlapping at least half the shorter accepted clip's window on the same
+Twitch VOD are skipped as duplicate moments. This requires both clips' actual
+`video_id` and `vod_offset`; missing metadata is never guessed. The queue and
+schedule limits still apply when overlap cannot be verified.
+
+The publishing path reuses `publish_clips(once=True)` and the shared next free
+schedule slot. Clip-watch default footer is
+`Clipped by {clipper} on twitch.tv/{source_channel}`. `{clipper}` expands to the
+viewer who made the clip; other source placeholders remain available.
+
+`whole` is also an additive option on job create, batch items and queued-job
+patches. It cannot share a job with Longform, long clips, Sports, a finder
+pipeline, Rate or Suggest edits. Understand may annotate the whole candidate.
 
 ### `GET /automation/watches` · `PATCH` / `DELETE /automation/watches/{id}`
 
@@ -1208,13 +1252,17 @@ PATCH takes any of the following, and changes only what it is sent:
 | `publish.max_posts` | How many of each video's clips to post, best-scoring first. `0` (the default) posts every clip; the rest stay in the library. |
 | `publish.spread` | `true` (the default) spaces posts on the daily budget below. `false` posts each clip the moment it is made, like the Publish dialog with "Space them out" off; pair it with a small `max_posts`. |
 | `publish.per_day`, `publish.gap_hours` | A daily budget, queued behind everything already scheduled. YouTube allows about 5 uploads a day, so a burst is spread rather than sent at once. |
-| `publish.day_start` | Local `"HH:MM"` for each day's first post, or `""` to start as soon as the scheduler allows. |
+| `publish.day_start` | Local `"HH:MM"` for each day's first post, preserved across daylight-saving changes, or `""` to start as soon as the scheduler allows. |
 | `publish.hashtags` | The creator's own, set once. They lead every caption, ahead of the AI's, so nothing trims them off. |
 | `publish.ai_hashtags` | `false` leaves out the hashtags the AI chose, so only the ones above are used. |
 | `publish.footer` | Optional text under each caption. Links and "clipped from" wording can get TikTok posts flagged as unoriginal content. |
 | `publish.overrides` | Per platform, the fields `publish/postiz.build_settings` takes: `youtube.privacy` (`public`, `unlisted`, `private`) and `youtube.tags`; `tiktok.privacy_level` (`PUBLIC_TO_EVERYONE`, `FOLLOWER_OF_CREATOR`, `MUTUAL_FOLLOW_FRIENDS`, `SELF_ONLY`) with the booleans `duet`, `stitch`, `comment`; `instagram.post_type` (`post`, `story`); `facebook.post_type` (`post`, `story`); `pinterest.board`. |
 | `backlog` | What to do when several videos appeared while Clips Kitty wasn't watching: `newest` (default), `all`, `day` (the last 24 hours) or `none`. Videos that aren't taken are listed as `skipped`, never dropped. |
 | `min_minutes` | Shorter videos (Shorts) are skipped. |
+| `min_views` | Clip-watch view target, applied before deduplication on the next poll. |
+| `lookback_days` | Clip-watch lookback, 1–90 days; daily windows split further at Twitch's approximate 1,000-result cap. |
+| `backfill` | On clip-watch creation, queue already-qualified clips instead of listing them as earlier; changing it later does not reset deduplication. |
+| `max_pending` | Clip watches: at most this many processing/review/upcoming items (default 5). Scheduled items hold their place until delivered. |
 
 `DELETE` stops watching and forgets the watch's list. Jobs and clips it
 produced stay in the library.
@@ -1261,6 +1309,9 @@ Look at the channel now instead of waiting for the next interval.
 ### `GET /automation/items?watch_id=`
 
 The videos a watch has seen, newest first.
+
+Items also return `views` (snapshot at qualification), `reached_at` (Unix seconds
+of an observed crossing, otherwise 0), and `clipper` (viewer display name).
 
 ```json
 {
@@ -1473,6 +1524,35 @@ downloading one would fetch, from Hugging Face's metadata, and
 pickle-format file) downloads it into the shared model folder; both need
 the session header. See [Model references](developers/model-references.md).
 
+## Connected Accounts
+
+Twitch connections belong to the main desktop engine and are reusable by other
+integrations. The experimental `/connected-accounts` routes provide provider
+configuration, public desktop device authorization, sanitized account status,
+testing, disconnection, own-channel watch creation, and bounded Twitch operations.
+Every route, including metadata reads, requires `X-Clips-Kitty-Session`.
+
+No endpoint returns OAuth tokens. The public Twitch client ID is configured in
+Settings; no embedded client secret or Clips Kitty cloud account is required.
+Only named stream/VOD, live clip, timestamp link, chat, and host-owned EventSub
+actions are accepted. Their OAuth scopes and connected broadcaster identity are
+checked by the trusted host. A watched channel is not an authorization grant.
+
+See [Connected Accounts](CONNECTED_ACCOUNTS.md) for setup, scopes, request examples,
+storage, lifecycle, and live acceptance checks, and the generated
+[route reference](developers/api-reference.md#connected-accounts) for the full list.
+Plugins use the [supported SDK](developers/connected-accounts-sdk.md), whose
+per-run capabilities bind the installed permissions, account, channel, and source
+VOD. Native plugins still run as the OS user; these API controls are not an OS
+sandbox. WoopSocial retains its existing independent authorization workflow.
+
+The `/stream-workflows/{account_id}` routes add explicit viewer-nomination
+collection, verified stream/VOD/source timing, and catch-up digest preparation,
+approval, and JSON export. They use the same desktop session guard. Digest
+delivery stays unsent until an application transport is configured; these
+routes do not implement Discord authentication or bot posting. See
+[Stream workflows](STREAM_WORKFLOWS.md) for request shapes and retention rules.
+
 ## MCP: let an AI agent drive it
 
 Clips Kitty ships an **MCP server**, so Claude, Cursor or any MCP client can use the
@@ -1490,10 +1570,19 @@ Installed builds ship the engine as `api.exe` in the app's `resources\backend` f
 the command there is `api.exe mcp`. `CLIPS_STUDIO_API` overrides the address if the engine
 is on another port.
 
-Thirteen tools. Processing: `queue_video`, `queue_local_file`, `job_status`,
-`queue_status`, `list_videos`, `list_clips`, `clip_captions`, `export_clip`,
-`engine_status`. Publishing: `youtube_status`, `publish_plan`,
-`publish_plan_execute`, `publish_status`.
+Twenty-one tools. Processing: `queue_video`, `queue_local_file`, `start_queue`,
+`job_status`, `queue_status`, `list_videos`, `list_clips`, `clip_captions`,
+`export_clip`, `engine_status`. Scheduling through WoopSocial: `woopsocial_status`,
+`schedule_clips_plan`, `schedule_clips_execute`. Several platforms through Upload-Post:
+`uploadpost_status`, `uploadpost_publish`, `uploadpost_result`. YouTube: `youtube_status`,
+`publish_plan`, `publish_plan_execute`, `publish_status`. Where a clip went, any provider:
+`clip_posts`.
+
+Queueing only adds to the queue, which stays stopped until someone starts it, so
+`start_queue` is the Queue page's Start queue button (`POST /queue/resume`).
+`clip_posts` is read-only (`GET /clips/{id}/posts`, or every clip of a video): one line
+per post, LIVE with its link, scheduled, failed with the reason, or published with the
+link not known yet, which is normal for a few minutes after a post goes out.
 
 The publishing tools are deliberately two steps. `publish_plan` returns a
 proposal and says in its own output that nothing has been uploaded; an agent is

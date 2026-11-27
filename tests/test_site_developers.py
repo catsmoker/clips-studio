@@ -48,7 +48,7 @@ POSTING = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and thr
 NO_PUBLISHER = "kind: publisher is refused: plugins don't post."
 # This fork removed the paid provider that used to be linked here, and with it
 # the affiliate link and its disclosure. No page may carry either again.
-FORBIDDEN = ("woopsocial", "via=clipskitty", "Affiliate link - Clips Kitty may earn a commission")
+FORBIDDEN = ("postiz", "via=clipskitty", "Affiliate link - Clips Kitty may earn a commission")
 # A sentence that names export or publisher plugins, and one that says they are still to come.
 POSTING_PLUGINS = re.compile(r"\bexport\b|kind: publisher|\bpublishers\b|\bpublisher plugins?\b", re.I)
 STILL_TO_COME = re.compile(r"(?<!not )\b(?:coming later|later|planned|still to come|coming soon)\b", re.I)

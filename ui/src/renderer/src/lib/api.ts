@@ -45,56 +45,10 @@ import type {
   YouTubeSettings,
   YouTubeStatus
 } from './youtube'
-import type {
-  BackendStatus,
-  Capabilities,
-  FanOut,
-  PlatformRow,
-  PostizConnection,
-  PostizHealth,
-  PostizStatus,
-  UploadPostStatus
-} from './uploadpost'
+import type { Capabilities, FanOut, PlatformRow, UploadPostStatus } from './uploadpost'
 import type { RemoteRenderState } from './remoteRender'
 
 export const API_BASE = 'http://127.0.0.1:8765'
-
-/** Which self-hosted publishing backend the publish routes talk to.
- *
- *  Both are open source and run on this machine, and both are mounted from the
- *  same route code (`/openpost/*`, pub(`/*`)), so every call below is the
- *  same call with a different prefix. OpenPost is the default because it is a
- *  single program with no Docker; Postiz stays for anyone who already runs it.
- */
-export type PublishingBackend = 'openpost' | 'postiz'
-
-const PUBLISHING_STORE = 'clips-kitty.publishing.backend'
-
-function readPublishingBackend(): PublishingBackend {
-  try {
-    return localStorage.getItem(PUBLISHING_STORE) === 'postiz' ? 'postiz' : 'openpost'
-  } catch {
-    return 'openpost'
-  }
-}
-
-let publishingBackend: PublishingBackend = readPublishingBackend()
-
-export function getPublishingBackend(): PublishingBackend {
-  return publishingBackend
-}
-
-export function setPublishingBackend(next: PublishingBackend): void {
-  publishingBackend = next
-  try {
-    localStorage.setItem(PUBLISHING_STORE, next)
-  } catch {
-    /* a browser refusing storage must not break publishing */
-  }
-}
-
-/** pub(`/status`) or `/openpost/status`, depending on the choice above. */
-const pub = (path: string): string => `/${getPublishingBackend()}${path}`
 
 /** What the Gaming / Reaction layout editor shows frames of. */
 export type LayoutSource = { clipId: number } | { url?: string; path?: string }
@@ -138,6 +92,7 @@ export const api = {
     areas: string[]
     severity: string
     include_diagnostics: boolean
+    video_id?: string
     images: { path: string }[]
   }) =>
     request<{ ok: boolean; url?: string; markdown: string; error?: string }>('/feedback/submit', {
@@ -194,6 +149,7 @@ export const api = {
         podcast: opts.podcast ?? null,
         vertical_live: opts.vertical_live ?? null,
         gaming: opts.gaming ?? null,
+        gaming_scoring: opts.gaming_scoring ?? null,
         gaming_layout: opts.gaming_layout ?? null,
         gaming_remember: opts.gaming_remember ?? null,
         source_url: opts.source_url ?? '',
@@ -201,7 +157,13 @@ export const api = {
         watermark_profile_id: opts.watermark_profile_id ?? null,
         filter: opts.filter ?? null,
         min_score: opts.min_score ?? null,
+        focus: opts.focus ?? null,
+        sport: opts.sport ?? null,
         max_clips: opts.max_clips ?? null,
+        pipeline: opts.pipeline ?? null,
+        rate: opts.rate ?? null,
+        understand: opts.understand ?? null,
+        edit: opts.edit ?? null,
         force: opts.force ?? false
       })
     }),
@@ -782,6 +744,7 @@ export const api = {
   uploadPostPublish: (
     clipId: number,
     body: {
+      discord_destination_id?: number | null
       platforms: string[]
       title: string
       description?: string
@@ -809,6 +772,7 @@ export const api = {
   /** Several clips, each uploaded once and fanned out. `every_hours` spaces
    *  them through Upload-Post's scheduler rather than firing a burst. */
   uploadPostBatch: (body: {
+    discord_destination_id?: number | null
     clip_ids: number[]
     platforms: string[]
     every_hours?: number
@@ -822,7 +786,47 @@ export const api = {
     }>('/uploadpost/batch', { method: 'POST', body: JSON.stringify(body) }),
   clipUploadPostRows: (clipId: number) =>
     request<{ platforms: PlatformRow[] }>(`/uploadpost/clips/${clipId}`),
+  /** Where a clip went, through any provider and the direct YouTube upload.
+   *  Answers whichever providers are switched on. */
+  clipPosts: (clipId: number) =>
+    request<{ clip_id: number; posts: PlatformRow[] }>(`/clips/${clipId}/posts`),
 
+/** Which self-hosted publishing backend the publish routes talk to.
+ *
+ *  Both are open source and run on this machine, and both are mounted from the
+ *  same route code (`/openpost/*`, `/postiz/*`), so every call below is the
+ *  same call with a different prefix. OpenPost is the default because it is a
+ *  single program with no Docker; Postiz stays for anyone who already runs it.
+ */
+export type PublishingBackend = 'openpost' | 'postiz'
+
+const PUBLISHING_STORE = 'clips-kitty.publishing.backend'
+
+function readPublishingBackend(): PublishingBackend {
+  try {
+    return localStorage.getItem(PUBLISHING_STORE) === 'postiz' ? 'postiz' : 'openpost'
+  } catch {
+    return 'openpost'
+  }
+}
+
+let publishingBackend: PublishingBackend = readPublishingBackend()
+
+export function getPublishingBackend(): PublishingBackend {
+  return publishingBackend
+}
+
+export function setPublishingBackend(next: PublishingBackend): void {
+  publishingBackend = next
+  try {
+    localStorage.setItem(PUBLISHING_STORE, next)
+  } catch {
+    /* a browser refusing storage must not break publishing */
+  }
+}
+
+/** pub(`/status`) or `/openpost/status`, depending on the choice above. */
+const pub = (path: string): string => `/${getPublishingBackend()}${path}`
   // ---- Postiz: publishing through the creator's own backend ----
   // Open source, self-hosted, no subscription. The routes keep the shape the
   // paid provider's had, so the publish panel drives either the same way.
@@ -1049,13 +1053,15 @@ export const api = {
     platform: WatchPlatform,
     channel: string,
     publish?: Partial<WatchPublish>,
-    options?: Partial<JobOptions>
+    options?: Partial<JobOptions>,
+    clips?: { min_views: number; lookback_days: number; backfill: boolean; max_pending: number }
   ) =>
     request<Watch & { created: boolean }>('/automation/watches', {
       method: 'POST',
       body: JSON.stringify({
         platform,
         channel,
+        ...clips,
         ...(publish ? { publish } : {}),
         ...(options ? { options } : {})
       })
@@ -1069,6 +1075,10 @@ export const api = {
       publish?: WatchPublish
       backlog?: Watch['backlog']
       min_minutes?: number
+      min_views?: number
+      lookback_days?: number
+      backfill?: boolean
+      max_pending?: number
     }
   ) =>
     request<Watch>(`/automation/watches/${id}`, {

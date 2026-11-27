@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Clips Kitty-কে স্টার দিন আর শেয়ার করুন ⭐ লক্ষ্য: 150
+### Clips Kitty-কে স্টার দিন আর শেয়ার করুন ⭐ লক্ষ্য: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **150-এর মধ্যে**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **750-এর মধ্যে**
 
 **দয়া করে repo-টিকে স্টার দিন আর শেয়ার করুন।** এতে আপনার কোনো খরচ নেই, আর এর পেছনে
 কোনো মার্কেটিং বাজেট নেই, তাই পরের ছোট YouTuber বা স্ট্রিমার যে জানতে পারবেন একটা
 বিনামূল্যের বিকল্প আছে, তার একমাত্র উপায় মুখে মুখে ছড়িয়ে পড়া।
 
-**আমি এটা বানিয়েছি ছোট YouTuber আর স্ট্রিমারদের জন্য**, যাঁদের অন্য বিকল্পগুলো বা একজন
+**আমি এটা বানিয়েছি YouTuber, Twitch স্ট্রিমার আর কনটেন্ট ক্রিয়েটরদের জন্য**, যাঁদের অন্য বিকল্পগুলো বা একজন
 এডিটরের খরচ বহন করার সামর্থ্য নেই। এটি Opus Clip, Vizard আর Klap-এর একটি বিনামূল্যের বিকল্প,
 যা আপনার নিজের PC-তে **Google Gemma** চালায়: সার্ভারের খরচ নেই, প্রতি ক্লিপে ফি নেই, AI
 ব্যবহারের ফি নেই।
@@ -246,9 +248,9 @@ GPU-তে LLM।
   অ্যাক্টিভ-স্পিকার ডিটেকশন, মুখ আর অডিও একসঙ্গে দেখে, নড়াচড়া দেখে নয়। বক্তা বদলালে
   ফ্রেমিং প্যান করে না গিয়ে সরাসরি তাঁর ওপর **কাট** করে, ঠিক যেমন একজন এডিটর করতেন। শুধু
   ক্রপ দিয়ে ফ্রেমিং: ছবি কখনো টানা হয় না, কখনো বিকৃত হয় না।
-- **Podcast mode (পডকাস্ট মোড)**: মাল্টি-ক্যামেরা ফুটেজে প্রতিটি শটে একজন মানুষের ওপর নিজস্ব
-  স্থির ক্রপ থাকে, যাতে কাটগুলো প্যান ছাড়াই সরাসরি কারও মুখে পড়ে। একটি শটের ভেতরে বিষয়
-  বেছে নেওয়া হয় ঠোঁটের নড়াচড়া দেখে, আর সেটা না পেলে সবচেয়ে স্পষ্ট মুখটি।
+- **Podcast mode (পডকাস্ট মোড)**: মাল্টি-ক্যামেরা ফুটেজে প্রতিটি শটে TalkNet যাঁকে কথা বলতে শোনে,
+  তাঁর ওপর নিজস্ব স্থির ক্রপ থাকে, আর ক্যামেরা যে ফ্রেমে কাট করে ঠিক সেই ফ্রেমেই ক্রপ বদলায়, প্যান ছাড়াই।
+  লম্বা শটে এক সেকেন্ড বা তার বেশি কথা বলা নতুন বক্তার ওপর ক্রপ কাট করে; ছোট্ট একটা হাসিতে নড়ে না।
 - **Vertical Live (ভার্টিকাল লাইভ)**: এমন লাইভস্ট্রিমের জন্য, যেটা স্ট্রিম করার সময়েই
   ভার্টিকাল ছিল (YouTube ভার্টিকাল লাইভ, Twitch Dual Format, Streamlabs Dual Output, ডাউনলোড
   করা Instagram বা TikTok লাইভ)। স্ট্রিমের নিজস্ব 9:16 লেআউট রেখে দেয়, ফেস ট্র্যাকিং বাদ দেয়,
@@ -950,6 +952,7 @@ Space-এ। দেখুন [docs/MIRRORS.md](../../docs/MIRRORS.md)। **ক�
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -988,12 +991,8 @@ Space-এ। দেখুন [docs/MIRRORS.md](../../docs/MIRRORS.md)। **ক�
 ইনস্টলারে কী কী থাকে, তার জন্য [NOTICE](../../NOTICE)।
 
 Basketball-এ বল, হুপ আর খেলোয়াড় শনাক্ত করে
-[E-BARD ডিটেকশন মডেল](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n), যেটা বানিয়েছেন Gabriele Giudici ([কোড](https://github.com/GabrieleGiudic/E-BARD),
-[ডেটাসেট](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), আর এটা কোনো পরিবর্তন
-ছাড়াই [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)-এর অধীনে ব্যবহার করা হয়। E-BARD
-হলো BARD-এর সম্প্রসারণ (Giudici, Maurino আর Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713))। এটা উন্মুক্তভাবে
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) ডিটেকশন মডেল (YOLOv8n), আর এটা কোনো পরিবর্তন
+ছাড়াই CC BY 4.0-এর অধীনে ব্যবহার করা হয়। এটা উন্মুক্তভাবে
 প্রকাশ করার জন্য ধন্যবাদ। বাকি প্রতিটি অন্তর্ভুক্ত উপাদান আর তার লাইসেন্স আছে [NOTICE](../../NOTICE)-এ।
 
 তিনটি অংশ আলাদা লাইসেন্সে, যাতে Clips Kitty-র ওপর কিছু বানানো সহজ থাকে:

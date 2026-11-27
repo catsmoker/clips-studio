@@ -65,7 +65,9 @@ export default function FeedbackHub(): JSX.Element {
   const zeroClipOutcome = (() => {
     const v = videos.find((x) => x.video_id === videoId)
     const o = v?.outcome
-    return o && o.clips === 0 && o.cause ? o : null
+    // A run whose clips failed while being made is a fault, never "nothing
+    // is wrong": that one is for the report itself (#281).
+    return o && o.clips === 0 && o.cause && o.cause !== 'render_failed' ? o : null
   })()
 
   const set = (k: string, v: string): void => setAnswers((a) => ({ ...a, [k]: v }))
@@ -155,6 +157,7 @@ export default function FeedbackHub(): JSX.Element {
         areas,
         severity: answers.severity ?? '',
         include_diagnostics: includeDiag,
+        video_id: realVideoId(),
         images: images.map((p) => ({ path: p }))
       })
       if (res.ok) {
@@ -187,7 +190,7 @@ export default function FeedbackHub(): JSX.Element {
           reset()
           setOpen(true)
         }}
-        title="Report a bug, request a feature, or suggest an improvement — no account needed"
+        title={t("Report a bug, request a feature, or suggest an improvement — no account needed")}
       >
         <span aria-hidden>
           <Chat />
@@ -201,7 +204,7 @@ export default function FeedbackHub(): JSX.Element {
           onClick={() => setOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Feedback Hub"
+          aria-label={t('Feedback Hub')}
         >
           <div
             className="bg-surface border border-raised/60 rounded-2xl p-5 w-full max-w-xl max-h-[85vh] overflow-y-auto space-y-4"
@@ -214,7 +217,7 @@ export default function FeedbackHub(): JSX.Element {
               <button
                 className="text-muted hover:text-ink text-lg leading-none px-1"
                 onClick={() => setOpen(false)}
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 ✕
               </button>
@@ -413,7 +416,7 @@ export default function FeedbackHub(): JSX.Element {
                       <button
                         className="hover:text-error"
                         onClick={() => setImages((im) => im.filter((_, j) => j !== i))}
-                        aria-label="Remove screenshot"
+                        aria-label={t('Remove screenshot')}
                       >
                         ✕
                       </button>

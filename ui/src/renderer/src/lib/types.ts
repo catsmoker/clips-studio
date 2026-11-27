@@ -8,8 +8,21 @@ export interface RunOutcome {
   rejected: Record<string, number>
   measured: number
   nothing_detected: number
-  /** Only set when no clips came out, and only when the evidence earns it. */
-  cause: 'no_people' | 'duplicates' | 'below_threshold' | 'no_candidates' | 'rated_out' | null
+  /** Only set when no clips came out, and only when the evidence earns it.
+   *  'render_failed': clips were chosen, and every one failed while being
+   *  made (core/outcome.py note_render_failures). */
+  cause:
+    | 'no_people'
+    | 'duplicates'
+    | 'below_threshold'
+    | 'no_candidates'
+    | 'rated_out'
+    | 'render_failed'
+    | null
+  /** Clips that failed while being made, and the commonest reason. Only
+   *  present when at least one did. */
+  render_failed?: number
+  render_error?: string
   /** The clip direction given with the job, and what came of it. */
   intent?: ClipDirection
   /** A Sports job: what the match gave (sports/core/clips.py report). */
@@ -471,6 +484,7 @@ export interface Job {
  *  Editing one queued video's options can never reach another — each job
  *  owns its own copy. */
 export interface JobOptions {
+  whole?: boolean
   force?: boolean
   captions?: boolean
   caption_style?: CaptionStyle
@@ -918,7 +932,7 @@ export interface PublishPlanItem {
 
 // ---- watched channels (server/automation.py) ---------------------------------
 
-export type WatchPlatform = 'youtube' | 'twitch' | 'kick'
+export type WatchPlatform = 'youtube' | 'twitch' | 'twitch_clips' | 'kick'
 
 /** What happens to a watched video's clips. Configured once per channel. */
 export interface WatchPublish {
@@ -942,6 +956,7 @@ export interface WatchPublish {
    *  {source_platform} are filled in. */
   footer: string
   overrides: Record<string, Record<string, string | boolean>>
+  discord_destination_id?: number | null
 }
 
 export interface Watch {
@@ -955,6 +970,10 @@ export interface Watch {
   publish: WatchPublish
   backlog: 'all' | 'newest' | 'day' | 'none'
   min_minutes: number
+  min_views?: number
+  lookback_days?: number
+  backfill?: boolean
+  max_pending?: number
   last_ok_poll_at: number
   next_poll_at: number
   last_error: string
@@ -984,6 +1003,9 @@ export interface WatchDelivery {
 }
 
 export interface WatchItem {
+  views?: number
+  reached_at?: number
+  clipper?: string
   id: number
   watch_id: number
   platform: WatchPlatform

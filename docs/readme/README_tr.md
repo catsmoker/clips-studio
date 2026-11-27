@@ -27,21 +27,23 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Clips Kitty'ye yıldız verin ve paylaşın ⭐ Hedef: 150
+### Clips Kitty'ye yıldız verin ve paylaşın ⭐ Hedef: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **/ 750**
 
 **Lütfen depoya yıldız verin ve paylaşın.** Size hiçbir maliyeti yok. Bu projenin
 arkasında bir pazarlama bütçesi de yok; bir sonraki küçük YouTuber'ın ya da yayıncının
 ücretsiz bir seçenek olduğunu öğrenmesinin tek yolu kulaktan kulağa yayılması.
 
-**Bunu, diğer seçeneklere ya da bir editöre bütçesi yetmeyen küçük YouTuber'lar ve
-yayıncılar için yaptım.** Kendi bilgisayarınızda **Google Gemma** çalıştıran ücretsiz bir
+**Bunu, diğer seçeneklere ya da bir editöre bütçesi yetmeyen YouTuber'lar, Twitch
+yayıncıları ve içerik üreticileri için yaptım.** Kendi bilgisayarınızda **Google Gemma** çalıştıran ücretsiz bir
 Opus Clip, Vizard ve Klap alternatifi: sunucu maliyeti yok, klip başına ücret yok, yapay
 zekâ kullanım ücreti yok.
 
@@ -248,9 +250,9 @@ donanımsal video kodlama (otomatik algılanır, CPU yedeğiyle) ve Ollama üzer
   ile sesi birlikte değerlendiren TalkNet aktif konuşmacı tespiti karar verir. Konuşmacı
   değiştiğinde çerçeve, kaydırarak geçmek yerine bir editörün yapacağı gibi o kişiye
   **keser**. Yalnızca kırpma ile çerçeveleme: asla esnetilmez, asla bozulmaz.
-- **Podcast modu**: çok kameralı görüntülerde her çekim, tek bir kişi üzerinde kendi sabit
-  kırpmasını alır; böylece kesmeler kaydırma olmadan doğrudan bir yüze denk gelir. Bir
-  çekim içinde kişi ağız hareketine göre seçilir; olmazsa en belirgin yüz seçilir.
+- **Podcast modu**: çok kameralı görüntülerde her çekim, TalkNet'in konuştuğunu duyduğu kişi
+  üzerinde kendi sabit kırpmasını alır; kırpma, kaydırma olmadan tam kameranın kestiği karede değişir.
+  Uzun bir çekimde bir saniye ya da daha uzun konuşan yeni kişiye keser; kısa bir gülüşte kıpırdamaz.
 - **Vertical Live** (dikey canlı yayın): yayınlandığı sırada zaten dikey olan canlı
   yayınlar için (YouTube dikey canlı yayını, Twitch Dual Format, Streamlabs Dual Output,
   indirilmiş bir Instagram ya da TikTok canlı yayını). Yayının kendi 9:16 düzenini korur,
@@ -994,6 +996,7 @@ Paketleme ve sürüm belgeleri:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -1033,14 +1036,10 @@ aşağıda, çünkü "neden henüz değil" genellikle "henüz değil"den daha fa
 **GNU AGPL-3.0-or-later**. Bkz. [LICENSE](../../LICENSE); bunun pratikte ne anlama
 geldiği ve kurulum programının neleri paketlediği için de [NOTICE](../../NOTICE).
 
-Basketbolda top, pota ve oyuncu algılama, Gabriele Giudici'nin
-[E-BARD algılama modeli](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) ile yapılır ([kod](https://github.com/GabrieleGiudic/E-BARD),
-[veri kümesi](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)); model
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) kapsamında değiştirilmeden
-kullanılır. E-BARD, BARD'ı genişletir (Giudici, Maurino ve Zuccolotto,
-*Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Herkese açık
+Basketbolda top, pota ve oyuncu algılama, [E-BARD](https://github.com/GabrieleGiudic/E-BARD)
+algılama modeli (YOLOv8n) ile yapılır; model
+CC BY 4.0 kapsamında değiştirilmeden
+kullanılır. Herkese açık
 olarak yayımlandığı için teşekkürler. Paketlenen diğer her bileşen ve lisansı [NOTICE](../../NOTICE)
 içinde yer alır.
 

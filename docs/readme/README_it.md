@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Metti una stella e condividi Clips Kitty ⭐ Obiettivo: 150
+### Metti una stella e condividi Clips Kitty ⭐ Obiettivo: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **su 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **su 750**
 
 **Per favore, metti una stella al repo e condividilo.** Non ti costa nulla, e dietro
 non c'è alcun budget di marketing, quindi il passaparola è l'unico modo in cui il prossimo
 piccolo YouTuber o streamer scopre che esiste un'opzione gratuita.
 
-**L'ho creato per i piccoli YouTuber e streamer** che non possono permettersi le altre
+**L'ho creato per YouTuber, streamer di Twitch e creatori di contenuti** che non possono permettersi le altre
 opzioni o un montatore. È un'alternativa gratuita a Opus Clip, Vizard e Klap che
 esegue **Google Gemma** sul tuo PC: nessun costo di server, nessuna tariffa per clip, nessun
 costo di utilizzo dell'IA.
@@ -240,9 +242,9 @@ tramite Ollama.
   dal movimento. Quando cambia chi parla, l'inquadratura **stacca** su di lui invece di
   fare una panoramica, come farebbe un montatore. Inquadratura solo tramite ritaglio: mai stirata, mai
   distorta.
-- **Modalità podcast**: per le riprese multicamera, ogni inquadratura ha il suo ritaglio fisso su una
-  persona, così gli stacchi cadono su un volto senza panoramiche. All'interno di un'inquadratura il soggetto viene scelto in base al
-  movimento della bocca, ripiegando sul volto più in evidenza.
+- **Modalità podcast**: per le riprese multicamera, ogni inquadratura ha il suo ritaglio fisso sulla
+  persona che TalkNet sente parlare, e il ritaglio cambia esattamente sul fotogramma dello stacco, senza panoramiche. In
+  un'inquadratura lunga stacca su una nuova persona che parla per almeno un secondo; una risata breve non lo sposta.
 - **Vertical Live**: per una live che era già verticale quando è stata trasmessa (una
   live verticale di YouTube, Twitch Dual Format, Streamlabs Dual Output, una live di Instagram o TikTok
   scaricata). Mantiene il layout 9:16 originale della live, salta il tracciamento del volto e
@@ -954,6 +956,7 @@ Documentazione su pacchetti e release:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -992,12 +995,8 @@ più difficili è qui sotto, perché "perché non ancora" di solito è più util
 in pratica e cosa include l'installer.
 
 Il rilevamento di pallone, canestro e giocatori nel basket è il
-[modello di rilevamento E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) di Gabriele Giudici ([codice](https://github.com/GabrieleGiudic/E-BARD),
-[dataset](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), usato senza modifiche
-secondo la licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). E-BARD estende BARD
-(Giudici, Maurino e Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Grazie per averlo
+modello di rilevamento [E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n), usato senza modifiche
+secondo la licenza CC BY 4.0. Grazie per averlo
 pubblicato apertamente. Ogni altro componente incluso e la sua licenza sono in [NOTICE](../../NOTICE).
 
 Tre parti hanno una licenza separata, così costruire su Clips Kitty resta semplice:

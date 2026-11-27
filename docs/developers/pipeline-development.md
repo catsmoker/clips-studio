@@ -1,5 +1,22 @@
 # Pipeline development
 
+## Choosing an existing local model for a pipeline
+
+The creator can select a local model for one installed pipeline in settings,
+independently of the main AI backend:
+
+```yaml
+plugins:
+  local_models:
+    example-dev/quark-highlights: ollama/existing-model:tag
+```
+
+This is an explicit creator preference, not a plugin setting. It only accepts
+an Ollama model and does not download weights or send a cloud key to a plugin.
+The plugin still needs the `ollama` permission, and SDK requests still enforce
+a loopback address. Without a preference, the main local model is used; a cloud
+main backend supplies no local model. Other pipelines keep their own choice.
+
 A **pipeline plugin** decides which moments of a video become clips. Clips Kitty does everything around that decision exactly as it does for its own modes: downloading, transcribing, writing titles and hashtags with the user's AI model, cropping to vertical, captions, rendering with FFmpeg, the library, publishing and the automation that watches channels. You write the part that knows your niche (a game's kill feed, a sport's scoreboard, a podcast's best exchanges) and nothing else.
 
 Status: **built** in plugin contract 1: the contract, the SDK, the runner in the engine, the job option, the manifest validator and the plugin manager (install from a folder or a Git commit, through experimental API routes). The Marketplace screen in the desktop app (Phase 8) installs and manages plugins, and the Generate bar's **Pipeline** switch picks one for a video. **Planned**: returning finished clip files.
@@ -132,6 +149,8 @@ A plugin whose manifest uses the words `moments`, `ratings` or `context` also fi
 **The environment.** Your process inherits the user's environment minus Clips Kitty's own settings (`CLIPS_*`, `CLIPSKITTY_*`) and any variable whose name contains `KEY`, `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD`, `CREDENTIAL`, `COOKIE` or `AUTH`. It gets `CLIPSKITTY_JOB` (the job folder), `PYTHONPATH` (the SDK), `PYTHONIOENCODING=utf-8` (its own output is UTF-8; files aren't, so open them with `encoding="utf-8"`), and each of your `secret` settings as `CLIPSKITTY_SECRET_<NAME>`. This keeps Clips Kitty from handing credentials over by accident; it is not a wall, since a process running as the user can read the user's files.
 
 **Secrets.** A setting of `type: secret` is stored in Clips Kitty's secrets store (`core/secrets.py`: encrypted with Windows DPAPI under the user's account; on other systems a file only the user can read) and reaches only your process, only in its environment, never in a file. Secrets are not isolated between plugins: any program running as the user, including another plugin, can read the same store.
+
+**Optional run capabilities.** After filtering inherited variables, the engine supplies `CLIPS_KITTY_PLUGIN_DEADLINE_MONOTONIC`: its actual deadline in seconds on this PC's monotonic clock. Compare it with `time.monotonic()` and leave time to write results. It also supplies `CLIPS_KITTY_PLUGIN_CACHE_DIR` when writable, under this app's `plugins/cache/<publisher>/<name>` data directory. Cache only validated results with source, model, settings and schema/version keys; do not write persistent state into installed plugin files. Cache directories are shared by versions of the same plugin, not different app data directories. Older hosts, standalone SDK runs, or unavailable storage may omit these capabilities; use bounded fallback work without persistent caching. The host still enforces the process timeout.
 
 ## How your answer becomes clips
 

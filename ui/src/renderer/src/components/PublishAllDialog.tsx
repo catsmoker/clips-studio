@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
+import DiscordDestinationSelect from './DiscordDestinationSelect'
 import type { Clip } from '../lib/types'
 import {
   PROVIDER_DESTINATION,
@@ -36,6 +37,7 @@ export default function PublishAllDialog({
   onClose: () => void
 }): JSX.Element {
   const [platforms, setPlatforms] = useState<string[]>([])
+  const [discordDestination, setDiscordDestination] = useState<number | null>(null)
   const [connected, setConnected] = useState<string[]>([])
   // A DAILY budget, because that is the shape posting limits take: YouTube
   // allows five YouTube posts a day, and sending 37 at once failed 32 of them.
@@ -179,6 +181,7 @@ export default function PublishAllDialog({
           ? { per_day: spread ? perDay : 0, gap_hours: gapHours, exclude, skip_already_sent: true }
           : { every_hours: spread ? 24 / Math.max(1, perDay) : 0 }
       const got = await backend.batch({
+        discord_destination_id: discordDestination,
         clip_ids: sending.map((c) => c.id),
         platforms,
         ...daily,
@@ -197,7 +200,7 @@ export default function PublishAllDialog({
       className="fixed inset-0 z-50 bg-base/80 backdrop-blur-sm grid place-items-center p-6"
       role="dialog"
       aria-modal="true"
-      aria-label="Publish all clips"
+      aria-label={t('Publish all clips')}
       onClick={onClose}
     >
       <div
@@ -267,6 +270,8 @@ export default function PublishAllDialog({
               </div>
             </div>
 
+            <DiscordDestinationSelect value={discordDestination} onChange={setDiscordDestination} disabled={busy} />
+
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -285,7 +290,7 @@ export default function PublishAllDialog({
                     className="input !py-1 text-sm !w-16"
                     value={perDay}
                     onChange={(e) => setPerDay(Math.max(1, Number(e.target.value) || 1))}
-                    aria-label="Posts per day"
+                    aria-label={t('Posts per day')}
                   />
                   <span className="text-muted text-xs">{t('a day,')}</span>
                   <input
@@ -295,7 +300,7 @@ export default function PublishAllDialog({
                     className="input !py-1 text-sm !w-16"
                     value={gapHours}
                     onChange={(e) => setGapHours(Math.max(0.5, Number(e.target.value) || 1))}
-                    aria-label="Hours between posts"
+                    aria-label={t('Hours between posts')}
                   />
                   <span className="text-muted text-xs">{t('hours apart')}</span>
                 </div>

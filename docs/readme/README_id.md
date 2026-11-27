@@ -27,20 +27,22 @@
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](https://github.com/ColinGPT9/clips-studio)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](../../CONTRIBUTING.md)
 [![Docker](https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white)](../../docs/DOCKER.md)
+[![ColinGPT9/clips-studio MCP server](https://glama.ai/mcp/servers/ColinGPT9/clips-studio/badges/score.svg)](https://glama.ai/mcp/servers/ColinGPT9/clips-studio)
+[![Last commit](https://img.shields.io/github/last-commit/ColinGPT9/clips-studio)](https://github.com/ColinGPT9/clips-studio/commits/main)
 
 <a href="https://youtu.be/g1dMqrq-YaI"><img src="https://github.com/user-attachments/assets/2a1bdd85-723e-46d6-b74b-00579c71b6a7" alt="Clips Kitty turning an NBA broadcast into a 9:16 clip that follows the ball" width="100%"></a>
 
-<a id="star-and-share-clips-kitty--goal-150"></a>
+<a id="star-and-share-clips-kitty--goal-750"></a>
 
-### Beri bintang dan bagikan Clips Kitty ⭐ Target: 150
+### Beri bintang dan bagikan Clips Kitty ⭐ Target: 750
 
-[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **dari 150**
+[![Stars so far](https://badgen.net/github/stars/ColinGPT9/clips-studio?label=stars%20so%20far&color=0969da&scale=1.6)](https://github.com/ColinGPT9/clips-studio/stargazers) **dari 750**
 
 **Tolong beri bintang pada repo ini dan bagikan.** Tidak ada biayanya untukmu, dan tidak ada
 anggaran pemasaran di baliknya, jadi cerita dari mulut ke mulut adalah satu-satunya cara
 YouTuber atau streamer kecil berikutnya tahu bahwa ada pilihan yang gratis.
 
-**Saya membuatnya untuk YouTuber dan streamer kecil** yang tidak sanggup membayar
+**Saya membuatnya untuk YouTuber, streamer Twitch, dan kreator konten** yang tidak sanggup membayar
 pilihan lain atau seorang editor. Ini adalah alternatif gratis untuk Opus Clip, Vizard, dan Klap yang
 menjalankan **Google Gemma** di PC kamu sendiri: tanpa biaya server, tanpa biaya per klip, tanpa biaya
 pemakaian AI.
@@ -240,9 +242,9 @@ melalui Ollama.
   dari gerakan. Saat pembicara berganti, framing **langsung berpindah** ke orang itu alih-alih
   bergeser perlahan, seperti yang dilakukan seorang editor. Framing hanya dengan crop: tidak pernah ditarik, tidak pernah
   terdistorsi.
-- **Mode podcast**: untuk rekaman multi-kamera, setiap shot mendapat crop stabilnya sendiri pada satu
-  orang, sehingga setiap potongan langsung jatuh pada wajah tanpa panning. Dalam satu shot, subjek dipilih berdasarkan
-  gerakan mulut, dengan wajah yang paling menonjol sebagai cadangan.
+- **Mode podcast**: untuk rekaman multi-kamera, setiap shot mendapat crop stabilnya sendiri pada orang
+  yang didengar TalkNet sedang bicara, dan crop itu berganti tepat pada frame potongan kamera, tanpa panning. Dalam
+  shot yang panjang, crop pindah ke pembicara baru yang bicara satu detik atau lebih; tawa singkat tidak menggesernya.
 - **Vertical Live**: untuk livestream yang sudah vertikal saat disiarkan (live
   vertikal YouTube, Twitch Dual Format, Streamlabs Dual Output, live Instagram atau TikTok
   yang diunduh). Mempertahankan tata letak 9:16 milik stream itu sendiri, melewati pelacakan wajah, dan
@@ -955,6 +957,7 @@ Dokumentasi pengemasan dan rilis:
 [![X (Twitter): @ClipsKitty2](https://img.shields.io/badge/X%20(Twitter)-%40ClipsKitty2-000000?logo=x&logoColor=white)](https://x.com/ClipsKitty2)
 [![Instagram: @ClipsKitty2](https://img.shields.io/badge/Instagram-%40ClipsKitty2-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/clipskitty2/)
 [![YouTube: @ClipsKitty2](https://img.shields.io/badge/YouTube-%40ClipsKitty2-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@ClipsKitty2)
+[![TikTok: @ClipsKitty2](https://img.shields.io/badge/TikTok-%40ClipsKitty2-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@clipskitty2)
 
 <a id="roadmap-detail"></a>
 
@@ -992,13 +995,9 @@ yang lebih sulit ada di bawah, karena "kenapa belum" biasanya lebih berguna dari
 **GNU AGPL-3.0-or-later**. Lihat [LICENSE](../../LICENSE), dan [NOTICE](../../NOTICE) untuk apa artinya
 dalam praktik dan apa saja yang dibundel oleh installer.
 
-Deteksi bola, ring, dan pemain untuk Bola basket memakai
-[model deteksi E-BARD](https://huggingface.co/GabrieleGiudici/E-BARD-detection-models)
-(YOLOv8n) karya Gabriele Giudici ([kode](https://github.com/GabrieleGiudic/E-BARD),
-[dataset](https://huggingface.co/datasets/GabrieleGiudici/E-BARD-detection)), dipakai tanpa modifikasi
-di bawah [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). E-BARD memperluas BARD
-(Giudici, Maurino dan Zuccolotto, *Computer Vision and Image Understanding*, 2026,
-[doi:10.1016/j.cviu.2026.104713](https://doi.org/10.1016/j.cviu.2026.104713)). Terima kasih telah
+Deteksi bola, ring, dan pemain untuk Bola basket memakai model deteksi
+[E-BARD](https://github.com/GabrieleGiudic/E-BARD) (YOLOv8n), dipakai tanpa modifikasi
+di bawah CC BY 4.0. Terima kasih telah
 memublikasikannya secara terbuka. Semua komponen lain yang dibundel beserta lisensinya ada di [NOTICE](../../NOTICE).
 
 Tiga bagian dilisensikan secara terpisah, agar membangun di atas Clips Kitty tetap mudah:
