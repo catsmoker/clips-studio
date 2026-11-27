@@ -6,6 +6,28 @@
 
 # Clips Kitty: the free, open-source Opus Clip alternative for chatting, gaming and sports, on your own PC
 
+> **This is a fork of [ColinGPT9/clips-studio](https://github.com/ColinGPT9/clips-studio).**
+> Same application, same name, same logo, same AGPL-3.0 licence and the same
+> attribution as upstream — the app is not rebranded in any way. What differs:
+>
+> - **Publishing is self-hosted and free.** The paid publishing provider
+>   upstream used has been removed completely. Clips can be published through
+>   **[OpenPost](https://github.com/getopenpost/openpost)** — a single Windows
+>   program, no Docker, no WSL, no paid plan — or through a **[Postiz](https://github.com/gitroomhq/postiz-app)**
+>   instance you already run (Docker or remote). Direct YouTube upload and
+>   manual export are unchanged.
+> - **The updater only trusts this fork.** The packaged update feed points at
+>   this fork's GitHub Releases, and the app refuses to install a build from
+>   any other feed, so an upstream release can never silently replace it.
+> - **The Windows icon is the Clips Kitty mascot again**, embedded in the exe
+>   at build time (the upstream packaging step silently skipped it when its
+>   tool cache was empty).
+>
+> Branch layout: `app` is this fork's application (the default branch),
+> `main` mirrors upstream for future synchronisation, and
+> `sync/upstream-97` is the in-progress merge of upstream's 97 commits since
+> v2.1.0 (see `UPSTREAM_SYNC.md`). Issues in this fork are not upstream's.
+
 <a href="https://apps.microsoft.com/detail/9NB6XT7DSQZZ">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://get.microsoft.com/images/en-us%20dark.svg">
