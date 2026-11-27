@@ -8,6 +8,60 @@ were often broken in a way that only showed up on somebody else's machine.
 
 ---
 
+## Unreleased (fork): self-hosted publishing, no paid provider
+
+This fork removes the mandatory paid publishing service. Clips are now posted
+through a **Postiz** instance you run yourself — open source, free, unlimited
+accounts and posts — or, for anyone who already pays for it, Upload-Post.
+
+### Changed
+
+- **Publishing goes through your own Postiz backend.** Settings → Publishing
+  installs and runs it in Docker (Postgres, Redis and Temporal with memory
+  caps, no Elasticsearch) or points at an instance on a server or NAS. Nothing
+  needs a subscription, a plan, credits or a post allowance.
+- **WoopSocial is gone**, interface, API routes, client, settings and all.
+  Its referral link and the dashboard card that sold its plan went with it.
+- **Upload-Post is optional.** It stays as a second provider for anyone who
+  already has an account; no part of the app requires it.
+- **The publishing settings screen was rebuilt**: backend state, connection
+  test, connected channels with an explicit choice when a platform has more
+  than one account, and everything else folded away until needed. No plan, no
+  price and no promotion appears anywhere in it.
+- **Batch publishing plans before it sends**: the exact slots, the exceptions
+  per clip, and the posts already queued ahead of this run.
+- **Published means published.** A destination shows `queued` until Postiz
+  reports `PUBLISHED`; a draft or an error is shown as a failure with the
+  platform's own message.
+
+### Added
+
+- **Drafts**: stage clips in Postiz's calendar without scheduling them.
+- **Retries on an exponential backoff** (1 min, 4, 16, 64, then every 4 hours,
+  six attempts) for rate limits, dropped connections and server errors, and a
+  **Retry** that resends only the destinations that failed.
+- **Withdrawal** of a scheduled post that has not gone out.
+- **Publishing history** across providers, newest first.
+- **Interrupted sends are reported**, never guessed: a post caught by a crash
+  becomes a failure that tells you to check Postiz, and is neither re-sent
+  (double post) nor marked published (a lie).
+- **Queue durability** in `state.db`: attempt counts and retry times survive a
+  restart.
+- **A zero-to-published setup**: dependency detection, start/stop controls, a
+  connection test, sign-up locking, logs and one-click backup/restore of the
+  stack's secrets and database.
+- `docs/PUBLISHING.md`: installation, per-platform developer-app requirements
+  and their review rules, troubleshooting and what is stored where.
+
+### Fixed
+
+- The end card stays off in this fork (`clips.outro` cannot be switched back
+  on), and the Branding card that offered the toggle is gone.
+- Clips over the upload limit are re-encoded for the transfer instead of being
+  refused, and originals are kept.
+
+---
+
 ## 2.1.0: Basketball, and a Marketplace for new pipelines
 
 Basketball joins Soccer under Sports, and the new Marketplace installs pipelines and

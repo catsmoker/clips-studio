@@ -12,7 +12,10 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    # main plus this fork's own long-lived branches, so the publishing work is
+    # checked on the branch it is being written on rather than only when it
+    # reaches main.
+    branches: [main, 'fork/**', 'feat/**']
   workflow_dispatch:
 
 permissions:
@@ -124,6 +127,42 @@ jobs:
         run: >-
           python -m pytest -q --tb=short tests/test_api_contract.py tests/test_plugin_*.py
           tests/test_example_pipeline.py tests/test_catalog.py
+
+  publishing:
+    name: Self-hosted publishing
+    runs-on: ubuntu-latest
+    # The publishing layer is stdlib-only by design (publish/ is imported by
+    # tests on a runner with none of the pipeline's packages), and its tests
+    # talk to a fake Postiz on loopback rather than the network. So this job
+    # needs three small packages and no Docker: it proves the client, the
+    # routes, the queue and the retry logic, not a real container.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.11'
+
+      - name: Install what these tests need
+        run: pip install --quiet pytest "PyYAML>=6.0.3,<7" "fastapi>=0.141.1,<1" httpx
+
+      - name: Nothing reaches for a paid provider
+        # The fork's whole point: no client, route or UI file may mention the
+        # provider that was removed. Docs are excluded on purpose — CHANGELOG,
+        # AGENTS.md and docs/PUBLISHING.md explain what was removed and why.
+        run: |
+          if grep -rIl --exclude-dir=node_modules --exclude-dir=.git -E 'woopsocial|WoopSocial' \
+              publish server ui/src; then
+            echo "::error::a removed paid provider is still referenced in code"
+            exit 1
+          fi
+          echo "no references to the removed provider in code"
+
+      - name: Publishing tests
+        run: python -m pytest -q --tb=short tests/test_postiz.py tests/test_postiz_api.py tests/test_postiz_queue.py
+
+      - name: The CLI can describe the backend without Docker
+        run: python scripts/publish_backend.py status
 
   sdk-windows:
     name: SDK (Windows)

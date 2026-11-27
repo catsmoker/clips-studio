@@ -1116,7 +1116,8 @@ and the type from a font already on the machine.
 
 Clips Kitty watches a YouTube, Twitch or Kick channel. When the channel posts,
 Clips Kitty queues the video exactly once, like a pasted link, and then
-publishes the clips through WoopSocial, asks first, or leaves them alone,
+publishes the clips through the self-hosted Postiz backend, asks first, or
+leaves them alone,
 depending on the watch's settings. This is what the Watch page in the app uses.
 
 Nothing happens until automation is switched on (`PATCH /automation`) and the
@@ -1203,15 +1204,15 @@ PATCH takes any of the following, and changes only what it is sent:
 | `preset` | An `id` from `GET /automation` (the same presets as integrations). |
 | `options` | The same per-video options as `PATCH /jobs/{id}`, validated the same way. |
 | `publish.mode` | `off`: leave the clips alone. `ask`: stop at "ready to publish" (the default). `auto`: publish as soon as the clips exist, and retry on failure (see below). |
-| `publish.platforms` | Lower-case names of connected WoopSocial platforms. With none chosen, an automatic watch asks instead. |
+| `publish.platforms` | Lower-case names of channels connected in Postiz. With none chosen, an automatic watch asks instead. |
 | `publish.max_posts` | How many of each video's clips to post, best-scoring first. `0` (the default) posts every clip; the rest stay in the library. |
 | `publish.spread` | `true` (the default) spaces posts on the daily budget below. `false` posts each clip the moment it is made, like the Publish dialog with "Space them out" off; pair it with a small `max_posts`. |
-| `publish.per_day`, `publish.gap_hours` | A daily budget, queued behind everything already scheduled. WoopSocial's free plan allows about 5 YouTube posts a day. |
+| `publish.per_day`, `publish.gap_hours` | A daily budget, queued behind everything already scheduled. YouTube allows about 5 uploads a day, so a burst is spread rather than sent at once. |
 | `publish.day_start` | Local `"HH:MM"` for each day's first post, or `""` to start as soon as the scheduler allows. |
 | `publish.hashtags` | The creator's own, set once. They lead every caption, ahead of the AI's, so nothing trims them off. |
 | `publish.ai_hashtags` | `false` leaves out the hashtags the AI chose, so only the ones above are used. |
 | `publish.footer` | Optional text under each caption. Links and "clipped from" wording can get TikTok posts flagged as unoriginal content. |
-| `publish.overrides` | Per platform, the fields WoopSocial takes: `youtube.privacy` (`public`, `unlisted`, `private`); `tiktok.privacyLevel` (`PUBLIC_TO_EVERYONE`, `FOLLOWER_OF_CREATOR`, `MUTUAL_FOLLOW_FRIENDS`, `SELF_ONLY`) and the booleans `allowComment`, `allowDuet`, `allowStitch`, `isYourBrand`, `isBrandedContent`; `instagram.postType` (`REEL`, `STORY`); `facebook.postType` (`REEL`, `VIDEO`, `STORY`); `pinterest.pinterestBoardId`. |
+| `publish.overrides` | Per platform, the fields `publish/postiz.build_settings` takes: `youtube.privacy` (`public`, `unlisted`, `private`) and `youtube.tags`; `tiktok.privacy_level` (`PUBLIC_TO_EVERYONE`, `FOLLOWER_OF_CREATOR`, `MUTUAL_FOLLOW_FRIENDS`, `SELF_ONLY`) with the booleans `duet`, `stitch`, `comment`; `instagram.post_type` (`post`, `story`); `facebook.post_type` (`post`, `story`); `pinterest.board`. |
 | `backlog` | What to do when several videos appeared while Clips Kitty wasn't watching: `newest` (default), `all`, `day` (the last 24 hours) or `none`. Videos that aren't taken are listed as `skipped`, never dropped. |
 | `min_minutes` | Shorter videos (Shorts) are skipped. |
 
@@ -1286,7 +1287,7 @@ The videos a watch has seen, newest first.
 
 - `off`: publishing is off for this watch.
 - `ask`: waiting to be told. `publish_error` says why if an automatic publish
-  could not start, for example WoopSocial not being set up.
+  could not start, for example the publishing backend not being set up.
 - `publishing`
 - `done`
 
@@ -1324,7 +1325,7 @@ is tried again instead of waiting for a person, since nobody may be at the PC:
 - **A failed download or processing run** is re-queued (the same job) after
   30 minutes and then after 3 hours. `retries` counts these, and `retry_at` is
   when the next one is due (unix seconds, 0 when none is scheduled).
-- **A publish that could not start** because WoopSocial was unreachable, busy
+- **A publish that could not start** because Postiz was unreachable, busy
   or rate limiting is tried every 15 minutes, 6 times, then falls back to
   `ask`. `publish_attempts` and `publish_retry_at` track this. Setup problems,
   such as no key, no platforms or an unconnected account, go to `ask` at once.

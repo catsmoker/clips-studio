@@ -4,7 +4,7 @@
 
 API version **1** (`GET /health` → `api_version`). The engine listens on `http://127.0.0.1:8765`. How to call it, with examples and the gotchas, is in [`docs/API.md`](../API.md); what the labels promise is in [API](api.md).
 
-197 routes: **60 stable**, **25 experimental**, 112 internal.
+210 routes: **60 stable**, **25 experimental**, 125 internal.
 
 | Label | Promise |
 |---|---|
@@ -196,6 +196,7 @@ Everything else. Grouped by the first part of the path; the module is where it i
 | `/jobs` | `POST /jobs/{job_id}/move` | `server.api` |
 | `/media` | `GET /media/preview/{clip_id}` | `server.api` |
 | `/models` | `GET /models/pulls`<br>`DELETE /models/{tag:path}` | `server.api` |
+| `/postiz` | `POST /postiz/accounts`<br>`POST /postiz/backend/backup`<br>`GET /postiz/backend/logs`<br>`POST /postiz/backend/registration`<br>`POST /postiz/backend/setup`<br>`POST /postiz/backend/start`<br>`GET /postiz/backend/status`<br>`POST /postiz/backend/stop`<br>`POST /postiz/batch`<br>`POST /postiz/batch/history`<br>`POST /postiz/batch/plan`<br>`POST /postiz/clips/{clip_id}/publish`<br>`GET /postiz/connections`<br>`POST /postiz/drafts`<br>`GET /postiz/history`<br>`GET /postiz/in-flight`<br>`DELETE /postiz/key`<br>`PUT /postiz/key`<br>`DELETE /postiz/posts/{post_id}`<br>`POST /postiz/refresh`<br>`POST /postiz/refresh/{request_id}`<br>`POST /postiz/retry`<br>`GET /postiz/schedule`<br>`PATCH /postiz/settings`<br>`GET /postiz/status`<br>`POST /postiz/test` | `server.postiz_api` |
 | `/publish` | `POST /publish/{job_id}/cancel` | `server.youtube_api` |
 | `/queue` | `POST /queue/clear` | `server.api` |
 | `/remote-render` | `GET /remote-render`<br>`PUT /remote-render`<br>`POST /remote-render/jobs/{job_id}/retry`<br>`POST /remote-render/pairing-code`<br>`PUT /remote-render/this-pc`<br>`POST /remote-render/this-pc/unpair`<br>`POST /remote-render/videos/{video_id}/render-locally`<br>`DELETE /remote-render/workers/{worker_id}`<br>`POST /remote-render/workers/{worker_id}/hold` | `remote_render.service` |
@@ -205,5 +206,4 @@ Everything else. Grouped by the first part of the path; the module is where it i
 | `/uploadpost` | `POST /uploadpost/batch`<br>`GET /uploadpost/capabilities`<br>`GET /uploadpost/clips/{clip_id}`<br>`POST /uploadpost/clips/{clip_id}/publish`<br>`POST /uploadpost/connect`<br>`GET /uploadpost/connections`<br>`DELETE /uploadpost/key`<br>`PUT /uploadpost/key`<br>`GET /uploadpost/profiles`<br>`POST /uploadpost/refresh/{request_id}`<br>`POST /uploadpost/retry/{request_id}`<br>`PATCH /uploadpost/settings`<br>`GET /uploadpost/status` | `server.uploadpost_api` |
 | `/videos` | `GET /videos/local/shape`<br>`DELETE /videos/{video_id}` | `server.api` |
 | `/voices` | `GET /voices`<br>`GET /voices/preview` | `server.api` |
-| `/woopsocial` | `POST /woopsocial/batch`<br>`POST /woopsocial/batch/plan`<br>`POST /woopsocial/clips/{clip_id}/publish`<br>`POST /woopsocial/connect`<br>`GET /woopsocial/connections`<br>`GET /woopsocial/in-flight`<br>`DELETE /woopsocial/key`<br>`PUT /woopsocial/key`<br>`POST /woopsocial/refresh`<br>`POST /woopsocial/refresh/{post_id}`<br>`GET /woopsocial/schedule`<br>`PATCH /woopsocial/settings`<br>`GET /woopsocial/status` | `server.woopsocial_api` |
 | `/youtube` | `GET /youtube/categories`<br>`GET /youtube/connect`<br>`POST /youtube/connect`<br>`DELETE /youtube/credentials`<br>`PUT /youtube/credentials`<br>`PATCH /youtube/default-account`<br>`POST /youtube/disconnect`<br>`GET /youtube/playlists`<br>`PATCH /youtube/settings`<br>`GET /youtube/uploads` | `server.youtube_api` |

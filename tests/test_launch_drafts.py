@@ -58,7 +58,7 @@ CONFIRMED = {
     "https://shields.io/badges/static-badge",
     "https://img.shields.io/badge/built_for-Clips_Kitty-0ea5e9",  # the badge itself: an SVG reading "built for: Clips Kitty"
     "https://docs.pypi.org/trusted-publishers/",
-    "https://woopsocial.com/?via=clipskitty",  # the referral link every page that names WoopSocial carries
+    "https://github.com/gitroomhq/postiz-app",  # the publishing backend the app now uses
     "https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/",
     "https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/",
 }
@@ -379,23 +379,19 @@ def test_it_claims_no_sandbox_and_says_which_release_runs_plugins():
 
 def test_no_draft_says_export_or_publisher_plugins_are_coming():
     """Colin chose no export plugins (D34): no sentence that names export or publisher plugins says they
-    are still to come, and where a draft says how clips get posted it names WoopSocial."""
+    are still to come, and where a draft says how clips get posted it names the self-hosted backend."""
     sentences = re.split(r"(?<=[.;!?])\s+", flat(outside_blocks(text())))
     sentences += [s for _, body in fenced(text()) for s in re.split(r"(?<=[.;!?])\s+", flat(body))]
     posting_plugins = re.compile(r"\bexport\b|kind: publisher|\bpublishers\b|\bpublisher plugins?\b", re.I)
     still_to_come = re.compile(r"(?<!not )\b(?:coming later|later|planned|still to come|coming soon)\b", re.I)
     found = [s for s in sentences if posting_plugins.search(s) and still_to_come.search(s)]
     assert not found, found
-    posting = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and through WoopSocial it can post to "
-               "many sites at once on the creator's own account")
+    posting = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and through its self-hosted "
+               "Postiz backend it can post to many sites at once on the creator's own account")
     assert posting in flat(section("Show HN")) and posting in flat(dev_post())
-    # The page names WoopSocial, so it carries the referral link and its note once, outside the drafted
-    # posts: those keep the plain name, as written to each channel's rules.
-    page = flat(outside_blocks(text()))
-    assert "[WoopSocial](https://woopsocial.com/?via=clipskitty)" in page
-    assert ("<sub>Affiliate link - Clips Kitty may earn a commission if you sign up through it, at no extra cost "
-            "to you.</sub>") in page
-    assert "woopsocial.com" not in dev_post()
+    # This fork removed the paid provider the drafts used to name, so the
+    # drafts carry no referral link and no affiliate disclosure at all.
+    assert "woopsocial" not in flat(outside_blocks(text())).lower()
     assert "`kind: publisher` is refused: plugins don't post." in flat(section("Show HN"))
 
 

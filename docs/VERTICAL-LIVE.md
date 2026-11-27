@@ -87,7 +87,8 @@ Kept:
   is reacting or moving. That is how a streamer's big reaction gets found, so it
   stays;
 - captions, watermark, end card;
-- publishing and scheduling through WoopSocial or your other connected
+- publishing and scheduling through your self-hosted Postiz backend or your
+  other connected
   services.
 
 ## In Clips Kitty Web

@@ -594,35 +594,52 @@ classifies a video as a Short from its shape and length on its own.
 
 ## Publish to every platform at once
 
-Also off by default. Turn it on in **Settings → Publish through WoopSocial**
-and a **Publish** tab appears in the editor: pick your platforms — or press
-**Everywhere** — write the title and description once, and one upload goes to
-YouTube, TikTok, Instagram, Facebook, X, Threads, LinkedIn, Pinterest and
-Bluesky together. **Publish all** in the Clip Editor does a whole batch,
-spaced out so a dozen clips do not land at the same second.
+Also off by default. Turn it on in **Settings → Publishing** and a **Publish**
+tab appears in the editor: pick your platforms — or press **Everywhere** —
+write the title and description once, and one upload goes to YouTube Shorts,
+Instagram Reels, Facebook Reels, TikTok, X, Threads, LinkedIn, Pinterest and
+Bluesky together. **Publish all** in the Clip Editor does a whole batch, spaced
+out so a dozen clips do not land at the same second.
 
-This one is **not local**. The clip and its details are sent to a publishing
-service, which delivers them and holds the connections to your social
-accounts, so Clips Kitty never asks for a social password. Everything else in
-the app still runs on your PC.
+**No subscription, and no credits.** Publishing goes through
+**[Postiz](https://github.com/gitroomhq/postiz-app)** — open source (AGPL-3.0)
+and self-hosted, so you run it yourself. Clips Kitty can install and run it for
+you with Docker in two clicks, or point at an instance you already have on a
+server or NAS. Either way there is no plan, no metering and no post limit:
+Postiz holds the connections to your social accounts and owns the calendar,
+and Clips Kitty hands it a finished clip. What leaves your PC is the clip and
+its details — the same thing every publisher in this space needs — and it goes
+to an instance you control.
 
-Two services are supported: **[WoopSocial](https://woopsocial.com/?via=clipskitty)**,
-whose free plan connects two accounts and allows roughly 5 YouTube posts a
-day, with the paid plans lifting both, and
-**[Upload-Post](https://www.upload-post.com/)**, which reaches more
-destinations and adds thumbnails, first comments and a posting queue. Turn on
-either, or both.
+If you already pay for **[Upload-Post](https://www.upload-post.com/)**, it is
+still there as an optional second provider (it adds thumbnails and first
+comments). It is never required.
 
-<sub>Affiliate link - Clips Kitty may earn a commission if you sign up through
-it, at no extra cost to you.</sub>
+**Bring your own accounts.** You create the Postiz account, connect your own
+socials and own the tokens. Clips Kitty charges nothing, holds no shared key
+and pays for nothing — the same arrangement as the YouTube integration.
 
-**Bring your own key.** You create the account, connect your own socials and
-use your own allowance. Clips Kitty charges nothing, holds no shared key and
-pays for nothing — the same arrangement as the YouTube integration, and for
-the same reason.
+What you get beyond **Publish** and **Publish all**:
 
-Full walkthrough, per-platform support and limits:
-**[docs/UPLOAD-POST.md](docs/UPLOAD-POST.md)**.
+- **Connected account management**, with one channel per platform chosen
+  explicitly when an instance holds two YouTube channels.
+- **Immediate, scheduled and automatic publishing**, plus **drafts** staged in
+  Postiz's own calendar for review there.
+- **A daily posting budget** ("5 a day, an hour apart") spread by Postiz's own
+  scheduler, so a month-long plan keeps running with Clips Kitty closed.
+- **Publishing history, per-post status, retry of the destinations that failed
+  only**, and withdrawal of a post that has not gone out yet.
+- **Duplicate protection**: a clip already published or on its way to a
+  platform is left out of the next batch, including after a re-render.
+
+One thing no software can work around: each platform still needs its own
+developer app connected inside Postiz, and some review those apps (TikTok and
+Meta in particular). While an app is unaudited, TikTok only accepts
+`SELF_ONLY` posts. That is the platform's rule, not Clips Kitty's, and the
+app never pretends otherwise.
+
+Full walkthrough, Windows installation, per-platform requirements and
+troubleshooting: **[docs/PUBLISHING.md](docs/PUBLISHING.md)**.
 
 ## GPU acceleration
 
@@ -718,7 +735,7 @@ Creator / Social Platform  posts when the creator clicks Publish, or on a schedu
 - A plugin's role comes from `inputs` and `outputs` in its manifest ([Steps](docs/developers/steps.md)).
 - Up to 3 plugins can suggest edits for the clips that will be made.
 - Edit plugins suggest edits that wait for the creator in the editor ([Steps](docs/developers/steps.md#suggest-edits-the-edit-step)).
-- Posting isn't a plugin step: Clips Kitty posts clips itself, and through WoopSocial it can post to many sites at once on the creator's own account ([Publish to every platform at once](#publish-to-every-platform-at-once)). `kind: publisher` is refused: plugins don't post.
+- Posting isn't a plugin step: Clips Kitty posts clips itself, and through its self-hosted Postiz backend it can post to many sites at once on the creator's own account ([Publish to every platform at once](#publish-to-every-platform-at-once)). `kind: publisher` is refused: plugins don't post.
 
 Three commands install the SDK, make a plugin from the `game-events` template (for
 Quarkbloom Arena, a made-up game) and run it on a test video the SDK makes. They need

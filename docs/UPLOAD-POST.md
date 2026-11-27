@@ -1,43 +1,15 @@
-# Publishing to social media platforms
+# Publishing through Upload-Post (optional)
 
-Clips Kitty can send a finished clip to YouTube, TikTok, Instagram, Facebook,
-X, Threads, LinkedIn, Pinterest and Bluesky **in one upload**, through a
-service called [Upload-Post](https://www.upload-post.com/).
+> **This is the optional path, not the default one.** Clips Kitty publishes
+> through a self-hosted [Postiz](https://github.com/gitroomhq/postiz-app)
+> instance: open source, free, no plan, no post limit. That is documented in
+> [PUBLISHING.md](PUBLISHING.md). Upload-Post is kept for anyone who already
+> pays for it, and adds custom thumbnails, first comments and its own posting
+> queue on top. No part of Clips Kitty requires it.
 
-It is off until you turn it on, and it needs an account with one of two
-services — **[WoopSocial](https://woopsocial.com/?via=clipskitty)** (the one to
-start with) or **Upload-Post**. Both are bring-your-own-key:
-Clips Kitty does not resell, proxy or subsidise anything, and holds no shared
-key for either. Your account, your connected socials, your allowance.
-
-<sub>Affiliate link - Clips Kitty may earn a commission if you sign up through
-it, at no extra cost to you.</sub>
-
-## Which one
-
-**Start with WoopSocial.** Its free plan covers most creators outright: two
-connected accounts with API access, and roughly 5 YouTube posts a day.
-Upload-Post is there for what WoopSocial does not do.
-
-| | WoopSocial | Upload-Post |
-|---|---|---|
-| Free plan | **2 accounts**, API included, about 5 YouTube posts a day | 10 uploads a month, no TikTok |
-| Paid from | $19/month, 20 accounts | $24/month ($16 annual) |
-| Destinations | 8 | 9, including **Bluesky** |
-| Thumbnails | not through their API | YouTube, LinkedIn, Facebook video |
-| First comment | no | yes |
-| Posting queue | scheduling only | yes |
-| Retry failed platforms | re-publish instead | yes |
-| Clip size | **100 MB** in one upload | per-platform limits |
-
-**Reach for Upload-Post if** you need Bluesky, a custom thumbnail, a first
-comment, or a posting queue. Otherwise WoopSocial is the simpler and cheaper
-route.
-
-With both switched on, the Publish tab gets a **Through** switch at the top so
-you pick per clip. It starts on WoopSocial.
-
----
+Upload-Post is a paid service and it is **bring-your-own-key**: you create the
+account, connect your own socials and use your own allowance. Clips Kitty holds
+no shared key and resells nothing.
 
 ## Contents
 
@@ -88,10 +60,9 @@ makes no network calls at all while it is switched off.
 
 ## Setting it up
 
-**Settings → Publish through WoopSocial → On.** (Or **Upload-Post** further down, if you are using that one.)
+**Settings → Publishing → Upload-Post → On.**
 
 1. **Create your account** and connect your social accounts there, at
-   [WoopSocial](https://woopsocial.com/?via=clipskitty) or
    [Upload-Post](https://www.upload-post.com/). The button in Settings opens
    the right site in your browser.
 2. **Copy your API key** from their dashboard.

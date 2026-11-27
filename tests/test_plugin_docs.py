@@ -466,13 +466,9 @@ def test_no_page_says_a_plugin_cannot_post_or_is_sandboxed():
 POSTING_PLUGINS = re.compile(r"\bexport\b|kind: publisher|`publisher`|\bpublishers\b|\bpublisher plugins?\b", re.I)
 STILL_TO_COME = re.compile(r"(?<!not )\b(?:coming later|later|planned|still to come|coming soon)\b", re.I)
 # What the pages say instead (D34).
-POSTING = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and through WoopSocial it can post to "
-           "many sites at once on the creator's own account")
-# Every page that names WoopSocial links it with the referral address and has the note beside it. The
-# README has both once, in its publishing section; on the other pages the name itself is the link.
-REFERRAL = "https://woopsocial.com/?via=clipskitty"
-POSTING_LINKED = POSTING.replace("WoopSocial", f"[WoopSocial]({REFERRAL})")
-AFFILIATE = "Affiliate link - Clips Kitty may earn a commission if you sign up through it, at no extra cost to you."
+POSTING = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and through its self-hosted "
+           "Postiz backend it can post to many sites at once on the creator's own account")
+POSTING_LINKED = POSTING
 NO_PUBLISHER = "`kind: publisher` is refused: plugins don't post."
 
 
@@ -498,15 +494,14 @@ def test_no_page_says_export_or_publisher_plugins_are_coming():
     for page in (DEV_DOCS / "README.md", SDK / "README.md", STEPS, TUTORIAL):
         said = flat(page.read_text(encoding="utf-8"))
         assert POSTING_LINKED in said, page.relative_to(ROOT)
-        assert f"<sub>{AFFILIATE}</sub>" in said, page.relative_to(ROOT)
     for page in (ROOT / "README.md", DEV_DOCS / "README.md", SDK / "README.md", STEPS, DEV_DOCS / "plugin-manifest.md"):
         assert NO_PUBLISHER in flat(page.read_text(encoding="utf-8")), page.relative_to(ROOT)
-    # The only WoopSocial address any page has is the referral one, and the README has its note too.
+    # This fork removed the paid provider, so no page may carry its referral
+    # address or an affiliate disclosure any more.
     addresses = {address for path in PAGES
                  for address in re.findall(r"https?://[^\s)\"'<>]*woopsocial[^\s)\"'<>]*",
                                            path.read_text(encoding="utf-8"))}
-    assert addresses == {REFERRAL}
-    assert AFFILIATE in flat((ROOT / "README.md").read_text(encoding="utf-8"))
+    assert addresses == set()
 
 
 # ---- the editor in Steps --------------------------------------------------------------------

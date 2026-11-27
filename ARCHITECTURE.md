@@ -69,7 +69,7 @@ document: design notes that used to live separately have been folded in here.
 ┌───────────────────┐ ┌───────────────────┐ ┌───────────────────┐ ┌───────────────────┐
 │ SQLite state      │ │ Rendered clips    │ │ Creator KB        │ │ Publishing        │
 │ core/state.py     │ │ data/clips/       │ │ knowledge +       │ │ YouTube ·         │
-│                   │ │                   │ │ events            │ │ WoopSocial ·      │
+│                   │ │                   │ │ events            │ │ Postiz ·          │
 │                   │ │                   │ │                   │ │ Upload-Post       │
 └───────────────────┘ └───────────────────┘ └───────────────────┘ └───────────────────┘
 ```
@@ -263,7 +263,7 @@ clips-studio/
 │   ├── integrations.py         # streamer tools hand over a finished livestream
 │   ├── webhooks.py             # tell another program a job finished
 │   └── publisher.py            # upload thread; *_service.py / *_api.py per provider
-├── publish/                    # YouTube Data API, WoopSocial, Upload-Post; metadata, scheduling, quota
+├── publish/                    # YouTube Data API, Postiz (self-hosted), Upload-Post; metadata, scheduling, quota
 ├── remote_render/              # a second PC renders clips: service, TLS gateway, worker, protocol
 ├── third_party/talknet/        # vendored TalkNet-ASD — do not edit
 ├── models/                     # TalkNet weights (pretrain_TalkSet.model), PANNs game sounds, the two voice models

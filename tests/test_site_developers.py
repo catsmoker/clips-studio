@@ -43,14 +43,12 @@ CAPTION = ("posts when the creator clicks Publish, or on a schedule or automatic
            "switched on")
 NO_SANDBOX = ("Every plugin runs on the creator's PC with their rights, like any program; Clips Kitty "
               "doesn't sandbox it. The install screen says what it declares.")
-POSTING = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and through WoopSocial it can post to "
-           "many sites at once on the creator's own account.")
+POSTING = ("Posting isn't a plugin step: Clips Kitty posts clips itself, and through its self-hosted "
+           "Postiz backend it can post to many sites at once on the creator's own account.")
 NO_PUBLISHER = "kind: publisher is refused: plugins don't post."
-# The WoopSocial link exactly as the site's other pages have it, and the note that goes with it.
-WOOPSOCIAL = ('<a href="https://woopsocial.com/?via=clipskitty" target="_blank" '
-              'rel="noopener noreferrer sponsored">WoopSocial</a>')
-AFFILIATE_NOTE = ('<p class="note">Affiliate link - Clips Kitty may earn a commission if you sign up through it, '
-                  'at no extra cost to you.</p>')
+# This fork removed the paid provider that used to be linked here, and with it
+# the affiliate link and its disclosure. No page may carry either again.
+FORBIDDEN = ("woopsocial", "via=clipskitty", "Affiliate link - Clips Kitty may earn a commission")
 # A sentence that names export or publisher plugins, and one that says they are still to come.
 POSTING_PLUGINS = re.compile(r"\bexport\b|kind: publisher|\bpublishers\b|\bpublisher plugins?\b", re.I)
 STILL_TO_COME = re.compile(r"(?<!not )\b(?:coming later|later|planned|still to come|coming soon)\b", re.I)
@@ -210,9 +208,9 @@ def test_every_step_is_built_and_posting_is_not_a_plugin_step():
     assert "What about edit and posting? Edit is built, and posting isn't a plugin step." in faq
     assert "Edit plugins suggest edits that wait for the creator in the editor" in faq
     assert SUGGESTION_PROMISE in faq
-    assert ("Clips Kitty posts clips itself, and through WoopSocial it can post to many sites at once on the "
-            "creator's own account. A manifest that asks for a publisher (kind: publisher) is refused: plugins "
-            "don't post.") in faq
+    assert ("Clips Kitty posts clips itself, and through its self-hosted Postiz backend it can post to many "
+            "sites at once on the creator's own account. A manifest that asks for a publisher (kind: publisher) "
+            "is refused: plugins don't post.") in faq
 
 
 def _promises_posting_plugins(text: str) -> list[str]:
@@ -238,29 +236,12 @@ def test_no_page_says_export_or_publisher_plugins_are_coming():
     assert POSTING.removesuffix(".") + " ([Publish to every platform at once](#publish-to-every-platform-at-once))." in readme
     assert NO_PUBLISHER in readme
     llms = flat(llms_section())
-    assert "Posting isn't a plugin step: Clips Kitty posts clips itself, and through WoopSocial" in llms
-    # A plain-text page: the referral address follows the name, and the note follows the sentence.
-    assert ("through WoopSocial (https://woopsocial.com/?via=clipskitty) it can post to many sites at once on "
-            "the creator's own account. Affiliate link - Clips Kitty may earn a commission if you sign up "
-            "through it, at no extra cost to you.") in llms
+    assert "Posting isn't a plugin step: Clips Kitty posts clips itself, and through its self-hosted" in llms
+    # The fork carries no paid referral anywhere on the site.
+    for where, text in texts.items():
+        for bad in FORBIDDEN:
+            assert bad.lower() not in text.lower(), (where, bad)
     assert "coming later" not in llms
-
-
-def test_the_woopsocial_link_is_the_sites_own_with_its_note():
-    text = page()
-    tags = [tag for tag in re.findall(r"<a\b[^>]*>.*?</a>", text, re.S) if "woopsocial" in tag.lower()]
-    assert tags == [WOOPSOCIAL]
-    # The same link, word for word, that the home page and the roadmap already carry.
-    for other in ("index.html", "roadmap.html"):
-        assert WOOPSOCIAL in (SITE / other).read_text(encoding="utf-8"), other
-    # It sits in How a plugin fits in, with the affiliate note the site puts beside it.
-    fits = section(text, "how-it-fits")
-    assert WOOPSOCIAL in fits
-    assert fits.index(WOOPSOCIAL) < fits.index(AFFILIATE_NOTE)
-    assert text.count(AFFILIATE_NOTE) == 1
-    # Only that one WoopSocial address, anywhere on the page.
-    addresses = set(re.findall(r"https?://[^\s\"<>]*woopsocial[^\s\"<>]*", text))
-    assert addresses == {"https://woopsocial.com/?via=clipskitty"}
 
 
 def test_the_caption_is_exact():
@@ -358,8 +339,8 @@ def check_url(url: str) -> str | None:
         return None
     if url == "https://paypal.me/clipsstudio":
         return None  # the donate link every page already has
-    if url == "https://woopsocial.com/?via=clipskitty":
-        return None  # the WoopSocial link the home page, the roadmap and the privacy policy already have
+    if url == "https://github.com/gitroomhq/postiz-app":
+        return None  # the publishing backend the home page, the roadmap and the roadmap already link
     if url.startswith("https://colingpt9.github.io/clips-studio/"):
         rel = url.removeprefix("https://colingpt9.github.io/clips-studio/") or "index.html"
         return None if (SITE / rel).is_file() else f"no site/{rel}"
