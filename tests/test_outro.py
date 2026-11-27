@@ -204,21 +204,27 @@ def test_spec_bundles_the_prebuilt_cards():
 
 
 # ---------------------------------------------------------------- the setting
-def test_absent_setting_means_on():
-    """Existing users have no `outro:` line. They must get it on upgrade, and
-    anyone who turned it off must keep it off."""
-    assert outro.enabled({}) is True
-    assert outro.enabled({"clips": {}}) is True
-    assert outro.enabled({"clips": {"outro": True}}) is True
+def test_end_card_is_always_disabled():
+    assert outro.enabled({}) is False
+    assert outro.enabled({"clips": {}}) is False
+    assert outro.enabled({"clips": {"outro": True}}) is False
     assert outro.enabled({"clips": {"outro": False}}) is False
 
 
-def _patch_yaml(text: str, on: bool) -> tuple[str, int]:
+def test_disabled_end_card_finish_copies_clip_unchanged(tmp_path):
+    src = tmp_path / "source.mp4"
+    dst = tmp_path / "clip.mp4"
+    src.write_bytes(b"original clip")
+    assert outro.finish(src, dst, {"clips": {"outro": True}}) is False
+    assert dst.read_bytes() == b"original clip"
+    assert not src.exists()
+
+
+def _patch_yaml(text: str) -> tuple[str, int]:
     """The exact two substitutions server/api.py:patch_settings performs."""
-    value = "true" if on else "false"
-    text, n = re.subn(r"(?m)^(\s*outro:\s*)\S*", rf"\g<1>{value}", text, count=1)
+    text, n = re.subn(r"(?m)^(\s*outro:\s*)\S*", r"\g<1>false", text, count=1)
     if n == 0:
-        text, n = re.subn(r"(?m)^(clips:[^\S\n]*$)", rf"\g<1>\n  outro: {value}",
+        text, n = re.subn(r"(?m)^(clips:[^\S\n]*$)", r"\g<1>\n  outro: false",
                           text, count=1)
     return text, n
 
@@ -232,18 +238,18 @@ def test_toggling_off_works_on_a_file_with_no_outro_line():
     endpoint would 400 for exactly the people trying to turn the branding off.
     """
     legacy = "clips:\n  min_score: 55\n  vertical: true\n\nscoring:\n  weights: {}\n"
-    off, n = _patch_yaml(legacy, False)
+    off, n = _patch_yaml(legacy)
     assert n == 1
     assert yaml.safe_load(off)["clips"]["outro"] is False
 
-    back, n = _patch_yaml(off, True)             # now the line exists
+    back, n = _patch_yaml(off)             # now the line exists
     assert n == 1 and back.count("outro:") == 1
-    assert yaml.safe_load(back)["clips"]["outro"] is True
+    assert yaml.safe_load(back)["clips"]["outro"] is False
 
 
 def test_shipped_settings_yaml_has_the_key():
     cfg = yaml.safe_load((ROOT / "config" / "settings.yaml").read_text(encoding="utf-8"))
-    assert cfg["clips"]["outro"] is True
+    assert cfg["clips"]["outro"] is False
 
 
 def test_every_longform_mode_gets_a_card_by_construction():
@@ -338,9 +344,12 @@ def _video_hash(path: Path, frames: int) -> str:
 
 
 @pytest.fixture
-def cfg(tmp_path):
+def cfg(tmp_path, monkeypatch):
+    # Exercise the retained rendering helpers independently of the app policy.
+    monkeypatch.setattr(outro, "enabled", lambda config: config["clips"]["outro"])
     base = yaml.safe_load((ROOT / "config" / "settings.yaml").read_text(encoding="utf-8"))
     c = copy.deepcopy(base)
+    c["clips"]["outro"] = True
     c.setdefault("paths", {})["data_dir"] = str(tmp_path / "data")
     return c
 

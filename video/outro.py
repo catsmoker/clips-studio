@@ -1062,9 +1062,8 @@ def _render(fmt: dict, dst: Path) -> None:
 
 
 def enabled(config: dict) -> bool:
-    """Absent means ON, so existing users get it on upgrade without their
-    settings.yaml being rewritten, and anyone who turned it off keeps it off."""
-    return bool(config.get("clips", {}).get("outro", True))
+    """This build never adds the Clips Kitty end card, even with old settings."""
+    return False
 
 
 # How long to keep trying the atomic rename before writing in place instead.
@@ -1422,6 +1421,11 @@ def finish(src: Path, dst: Path, config: dict) -> bool:
     """
     src = Path(src).resolve()
     dst = Path(dst).resolve()
+    if not enabled(config):
+        if src != dst:
+            shutil.copyfile(src, dst)
+            discard(src)
+        return False
     try:
         fmt = probe(src)
         if fmt:

@@ -733,39 +733,6 @@ function YouTubeCookiesSetting(): JSX.Element {
   )
 }
 
-function BrandingCard(): JSX.Element {
-  const [outro, setOutro] = useState(true)
-
-  useEffect(() => {
-    api
-      .settings()
-      .then((s) => setOutro(s.outro !== false))
-      .catch(() => {})
-  }, [])
-
-  return (
-    <div className="card space-y-3" aria-label="Branding">
-      <h3 className="font-semibold">{t('Branding')}</h3>
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={outro}
-          onChange={async (e) => {
-            const next = e.target.checked
-            setOutro(next)
-            try {
-              await api.patchSettings({ outro: next })
-            } catch {
-              setOutro(!next) // put the switch back if it did not save
-            }
-          }}
-        />
-        <span className="text-sm">{t('Add the Clips Kitty end card to every clip')}</span>
-      </label>
-    </div>
-  )
-}
-
 export default function Settings(): JSX.Element {
   return (
     <div className="p-6 space-y-5 max-w-xl">
@@ -814,9 +781,6 @@ export default function Settings(): JSX.Element {
         <code>config/settings.yaml</code>.
       </div>
 
-      {/* The very last thing on the page, on purpose: it is here for someone
-          who goes looking for it, not something to walk everyone past. */}
-      <BrandingCard />
     </div>
   )
 }

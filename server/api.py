@@ -3171,15 +3171,15 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
             "privacy": config.get("upload", {}).get("privacy", "public"),
             "content_language": config.get("content_language", "auto"),
             "translation_model": config.get("llm", {}).get("translation_model", ""),
-            # Absent counts as ON, matching how the pipeline reads it, so the
-            # toggle shows the state an upgrading user actually gets.
-            "outro": config.get("clips", {}).get("outro", True),
+            "outro": False,
             "min_score": int(config.get("clips", {}).get("min_score", 55)),
             "youtube_cookies": ytdlp_common.cookies(),  # as the engine uses it: "", "firefox" or "file"
         }
 
     @app.patch("/settings")
     def patch_settings(body: SettingsPatch):
+        if body.outro is True:
+            raise HTTPException(400, "The Clips Kitty end card is disabled in this build")
         text = settings_path.read_text(encoding="utf-8")
         if body.translation_model is not None:
             # Nested under llm:, so patch it in place rather than via the
@@ -3194,21 +3194,20 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
             r"auto|[a-z]{2,3}", body.content_language
         ):
             raise HTTPException(400, "content_language must be 'auto' or an ISO code")
-        if body.outro is not None:
+        if body.outro is False:
             # clips.outro is NESTED under `clips:`, so the flat rewrite below --
             # which is anchored at column 0 -- can never match its indented
             # line. Same shape as translation_model above, plus an insert: no
             # existing user's settings.yaml has an `outro:` line, so without
             # the insert this would 400 for exactly the people turning it off.
-            value = "true" if body.outro else "false"
-            text, n = re.subn(r"(?m)^(\s*outro:\s*)\S*", rf"\g<1>{value}",
+            text, n = re.subn(r"(?m)^(\s*outro:\s*)\S*", r"\g<1>false",
                               text, count=1)
             if n == 0:
                 text, n = re.subn(r"(?m)^(clips:[^\S\n]*$)",
-                                  rf"\g<1>\n  outro: {value}", text, count=1)
+                                  r"\g<1>\n  outro: false", text, count=1)
             if n == 0:
                 raise HTTPException(400, "no 'clips:' section in settings.yaml")
-            config.setdefault("clips", {})["outro"] = body.outro
+            config.setdefault("clips", {})["outro"] = False
         if body.min_score is not None:
             # Nested under `clips:` like outro. The "no clips" message sends
             # people to change it in Settings (#111), where it wasn't. The
