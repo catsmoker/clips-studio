@@ -483,12 +483,23 @@ class StateDB:
             )
         if "media_id" not in publish_cols:
             # The provider's id for the uploaded clip, written the moment the
-            # upload finishes and before the post is created. WoopSocial takes
-            # no reference of ours, so if Clips Kitty stops between their
-            # accepting a post and this row learning its id, the media is the
-            # only way to find that post again instead of sending it twice.
+            # upload finishes and before the post is created. Kept because a
+            # provider takes no reference of ours: if Clips Kitty stops between
+            # it accepting a post and this row learning its id, the media id is
+            # the only thing left that points at what was sent.
             self.conn.execute(
                 "ALTER TABLE clip_publishes ADD COLUMN media_id TEXT NOT NULL DEFAULT ''"
+            )
+        if "attempts" not in publish_cols:
+            # How many times a destination has been tried, and when to try it
+            # again. A failed post is retried on a backoff rather than by hand,
+            # and both have to survive a restart, so they live in the row.
+            self.conn.execute(
+                "ALTER TABLE clip_publishes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"
+            )
+        if "next_retry_at" not in publish_cols:
+            self.conn.execute(
+                "ALTER TABLE clip_publishes ADD COLUMN next_retry_at TEXT NOT NULL DEFAULT ''"
             )
         creator_cols = {r["name"] for r in self.conn.execute("PRAGMA table_info(creators)")}
         if "default_branding_id" not in creator_cols:

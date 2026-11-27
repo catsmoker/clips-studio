@@ -149,7 +149,7 @@ class _FakeDB:
 
 def test_the_worker_publishes_when_the_job_asked_it_to(monkeypatch, tmp_path):
     jobs = pytest.importorskip("server.jobs")
-    woop = pytest.importorskip("server.woopsocial_service")
+    woop = pytest.importorskip("server.postiz_service")
 
     called = {}
     monkeypatch.setattr(woop, "is_enabled", lambda db: True)
@@ -171,7 +171,7 @@ def test_the_worker_publishes_when_the_job_asked_it_to(monkeypatch, tmp_path):
 
 def test_a_job_that_did_not_ask_publishes_nothing(monkeypatch, tmp_path):
     jobs = pytest.importorskip("server.jobs")
-    woop = pytest.importorskip("server.woopsocial_service")
+    woop = pytest.importorskip("server.postiz_service")
 
     monkeypatch.setattr(
         woop, "publish_clips",
@@ -185,13 +185,13 @@ def test_a_job_that_did_not_ask_publishes_nothing(monkeypatch, tmp_path):
 def test_a_failed_publish_does_not_fail_the_job(monkeypatch, tmp_path, capsys):
     """The clips were still produced, which is what the job was."""
     jobs = pytest.importorskip("server.jobs")
-    woop = pytest.importorskip("server.woopsocial_service")
+    woop = pytest.importorskip("server.postiz_service")
 
     monkeypatch.setattr(woop, "is_enabled", lambda db: True)
     monkeypatch.setattr(woop, "has_key", lambda d: True)
 
     def boom(*a, **k):
-        raise RuntimeError("woopsocial is down")
+        raise RuntimeError("the publishing backend is down")
 
     monkeypatch.setattr(woop, "publish_clips", boom)
     worker = jobs.Worker.__new__(jobs.Worker)
@@ -201,12 +201,12 @@ def test_a_failed_publish_does_not_fail_the_job(monkeypatch, tmp_path, capsys):
         _FakeDB([{"id": 1}]), {"video_id": "abc"},
         {"then": {"action": "publish", "platforms": ["youtube"]}},
     )
-    assert "woopsocial is down" in capsys.readouterr().out
+    assert "the publishing backend is down" in capsys.readouterr().out
 
 
 def test_nothing_is_published_when_the_provider_is_off(monkeypatch, tmp_path):
     jobs = pytest.importorskip("server.jobs")
-    woop = pytest.importorskip("server.woopsocial_service")
+    woop = pytest.importorskip("server.postiz_service")
 
     monkeypatch.setattr(woop, "is_enabled", lambda db: False)
     monkeypatch.setattr(
@@ -231,7 +231,7 @@ def test_json_round_trip_of_the_then_block():
 
 def _capture_publish(monkeypatch, tmp_path):
     jobs = pytest.importorskip("server.jobs")
-    woop = pytest.importorskip("server.woopsocial_service")
+    woop = pytest.importorskip("server.postiz_service")
     called = {}
     monkeypatch.setattr(woop, "is_enabled", lambda db: True)
     monkeypatch.setattr(woop, "has_key", lambda d: True)
@@ -276,13 +276,13 @@ def test_a_schedule_from_the_chat_defaults_to_the_daily_budget(monkeypatch):
 
     monkeypatch.setattr(mcp, "_request", fake_request)
     mcp._schedule_clips_execute({"clip_ids": [1, 2], "platforms": ["youtube"]})
-    body = sent["/woopsocial/batch"]
+    body = sent["/postiz/batch"]
     assert body["per_day"] == 5 and body["gap_hours"] == 1
     mcp._schedule_clips_execute({"clip_ids": [1], "every_hours": 24})
-    assert "per_day" not in sent["/woopsocial/batch"]
+    assert "per_day" not in sent["/postiz/batch"]
     mcp._schedule_clips_execute({"clip_ids": [1], "per_day": 3, "gap_hours": 2})
-    assert sent["/woopsocial/batch"]["per_day"] == 3
-    assert sent["/woopsocial/batch"]["gap_hours"] == 2
+    assert sent["/postiz/batch"]["per_day"] == 3
+    assert sent["/postiz/batch"]["gap_hours"] == 2
 
 
 def test_the_plan_says_the_budget_out_loud(monkeypatch):

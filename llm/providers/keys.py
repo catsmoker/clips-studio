@@ -1,7 +1,7 @@
 """The user's own provider keys, in the app's credential store.
 
 core/secrets.py encrypts them with Windows DPAPI (a private file elsewhere),
-the same as the WoopSocial and Upload-Post keys. Nothing here prints, logs or
+the same as the Postiz and Upload-Post keys. Nothing here prints, logs or
 returns a key to anything but the request that needs it.
 
 Stored as "ai_key_<provider>": the CI secret-file check rejects any tracked

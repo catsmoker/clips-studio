@@ -591,10 +591,10 @@ def test_only_hands_off_channels_retry(env):
     assert env.item("newnewnew01")["retries"] == 0
 
 
-def test_an_unreachable_woopsocial_is_tried_again_then_asked_about(env):
+def test_an_unreachable_backend_is_tried_again_then_asked_about(env):
     publishing_watch(env)
     finished_with_clips(env)
-    env.publish_error = Unreachable("Could not reach WoopSocial.")
+    env.publish_error = Unreachable("Could not reach Postiz.")
     env.later(5)
     item = env.item("newnewnew01")
     assert item["publish_state"] == "publishing" and item["publish_attempts"] == 1
@@ -606,7 +606,7 @@ def test_an_unreachable_woopsocial_is_tried_again_then_asked_about(env):
     assert env.item("newnewnew01")["publish_state"] == "ask"
 
 
-def test_it_publishes_once_woopsocial_is_back(env):
+def test_it_publishes_once_the_backend_is_back(env):
     publishing_watch(env)
     finished_with_clips(env)
     env.publish_error = Unreachable("503")
@@ -621,8 +621,8 @@ def reject_a_post(env, video_id="newnewnew01"):
     def go(d):
         clip = d.clips_for_video(video_id)[0]
         d.record_clip_publish(clip["id"], "youtube", {
-            "provider": "woopsocial", "video_id": video_id, "state": "failed",
-            "error": "WoopSocial allows 5 YouTube posts a day on your plan.",
+            "provider": "postiz", "video_id": video_id, "state": "failed",
+            "error": "YouTube allows 5 uploads a day.",
         })
     env.run(go)
 
@@ -829,7 +829,7 @@ def test_a_post_going_live_is_announced(env):
     def land(d):
         clip = d.clips_for_video("newnewnew01")[0]
         d.record_clip_publish(clip["id"], "youtube", {
-            "provider": "woopsocial", "video_id": "newnewnew01", "state": "published"})
+            "provider": "postiz", "video_id": "newnewnew01", "state": "published"})
     env.run(land)
     env.later(5)
     assert activity(env)["events"][0]["text"].endswith("to YouTube")
@@ -879,7 +879,7 @@ def test_a_post_going_live_links_to_the_post(env):
     def land(d):
         clip = d.clips_for_video("newnewnew01")[0]
         d.record_clip_publish(clip["id"], "youtube", {
-            "provider": "woopsocial", "video_id": "newnewnew01", "state": "published",
+            "provider": "postiz", "video_id": "newnewnew01", "state": "published",
             "post_url": "https://www.youtube.com/watch?v=posted0001"})
     env.run(land)
     env.later(5)
@@ -1270,7 +1270,7 @@ def _rescore(env, scores: dict):
 
 def _reject(env, clip_id):
     env.run(lambda d: d.record_clip_publish(clip_id, "youtube", {
-        "provider": "woopsocial", "video_id": "newnewnew01", "state": "failed",
+        "provider": "postiz", "video_id": "newnewnew01", "state": "failed",
         "error": "WoopSocial allows 5 YouTube posts a day on your plan."}))
 
 
@@ -1280,7 +1280,7 @@ def test_a_resend_sends_only_the_clips_chosen_the_first_time(env):
     set_outcome(env, {"clips": 3, "steps": [_step()]})
     ids = _windows(env)
     # The first publish can't start, and is tried again after a forced re-run changed the scores.
-    env.publish_error = Unreachable("Could not reach WoopSocial.")
+    env.publish_error = Unreachable("Could not reach Postiz.")
     env.later(5)
     _rescore(env, {20.0: 99, 0.0: 10})
     env.publish_error = None

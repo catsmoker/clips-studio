@@ -6,7 +6,7 @@ them is bring-your-own-key: the key is the user's, requests go from this PC
 straight to the provider, and the provider bills the user. There is no Clips
 Kitty key, account or proxy.
 
-The same rules as the WoopSocial key (server/woopsocial_api.py): a key is
+The same rules as the Postiz key (server/postiz_api.py): a key is
 checked with the provider before it is kept, and no route ever returns it; the
 UI gets whether one is saved and its last four characters, nothing more.
 """

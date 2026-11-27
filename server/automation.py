@@ -1,7 +1,7 @@
 """Watched channels: a creator posts, Clips Kitty clips it, nobody pastes a link.
 
 This is orchestration only. Detection is sources/channel_feed.py, processing is
-the ordinary queue and worker, and publishing is woopsocial_service. What lives
+the ordinary queue and worker, and publishing is postiz_service. What lives
 here is the part that joins them without a person in between: noticing a new
 video once, waiting until it can be downloaded, queueing it once, and deciding
 what happens to its clips.
@@ -63,7 +63,7 @@ ACTIVITY_KEEP = 30
 #   - A download or processing run that failed: a dropped connection, a 403
 #     from YouTube. Twice, half an hour and then three hours later.
 PROCESS_RETRY_DELAYS = (30 * 60, 3 * 60 * 60)
-#   - A publish that could not start because WoopSocial was unreachable, busy
+#   - A publish that could not start because Postiz was unreachable, busy
 #     or rate limiting. Every 15 minutes, six times, then ask.
 PUBLISH_RETRY_SECONDS = 15 * 60
 PUBLISH_START_ATTEMPTS = 6
@@ -97,8 +97,8 @@ class PublishSettings(BaseModel):
     # False: post each clip the moment it is made, as the Publish dialog does
     # with "Space them out" unticked. True spreads them on the budget below.
     spread: bool = True
-    # A daily budget, not a flat gap: WoopSocial allows about five YouTube posts
-    # a day, and a burst past that is rejected (see woopsocial_service).
+    # A daily budget, not a flat gap: YouTube allows about five uploads a day
+    # a day, and a burst past that is rejected (see postiz_service).
     per_day: int = Field(default=5, ge=1, le=50)
     gap_hours: float = Field(default=1, ge=0.25, le=24)
     # Local "HH:MM" for each day's first post, or "" to start as soon as the
@@ -110,7 +110,7 @@ class PublishSettings(BaseModel):
     # False: only the hashtags above, none of the ones the model chose.
     ai_hashtags: bool = True
     footer: str = Field(default="", max_length=1000)
-    # Per platform, the fields WoopSocial's build_post reads: youtube.privacy,
+    # Per platform, the fields publish/postiz.build_settings reads: youtube.privacy,
     # tiktok.privacyLevel / allowComment / allowDuet / allowStitch /
     # isYourBrand / isBrandedContent, instagram|facebook.postType,
     # pinterest.pinterestBoardId.
@@ -880,7 +880,7 @@ class ChannelWatcher(threading.Thread):
                 publish_retry_at=self._clock() + PUBLISH_RETRY_SECONDS,
                 publish_error=_short(e),
             )
-            self._say(f"WoopSocial couldn't take the clips of {_quoted(item['title'])} "
+            self._say(f"Postiz couldn't take the clips of {_quoted(item['title'])} "
                       "just now. Trying again in 15 minutes.", "retry")
             return {}
         # Not set up, no account, a key refused, or out of tries: only a
@@ -959,7 +959,7 @@ class ChannelWatcher(threading.Thread):
     def _notice_posts(self, d: StateDB) -> None:
         """Say so when one of a watched video's posts goes live.
 
-        The publish worker is what learns it, from WoopSocial. This only
+        The publish worker is what learns it, from Postiz. This only
         compares what it saw last time, so the panel can show each post
         landing. The first look just remembers what was already there."""
         rows = d.conn.execute(
@@ -1000,16 +1000,19 @@ class ChannelWatcher(threading.Thread):
                           "info")
 
 
-def woopsocial_publisher(data_dir) -> Callable[..., dict]:
-    """Publishing for watched channels: WoopSocial, with the duplicate guard on
-    and the publish dialog's remembered platforms left alone."""
+def postiz_publisher(data_dir) -> Callable[..., dict]:
+    """Publishing for watched channels: Postiz, with the duplicate guard on and
+    the publish dialog's remembered platforms left alone."""
 
     def publish(d: StateDB, **kwargs) -> dict:
-        from server import woopsocial_service as woop
+        from server import postiz_service as postiz
 
-        if not woop.is_enabled(d) or not woop.has_key(data_dir):
-            raise RuntimeError("WoopSocial isn't set up. Add your key in Settings to publish.")
-        return woop.publish_clips(d, data_dir, once=True, remember=False, **kwargs)
+        if not postiz.is_enabled(d) or not postiz.has_key(data_dir):
+            raise RuntimeError(
+                "Self-hosted publishing isn't set up. Connect your Postiz backend in "
+                "Settings -> Publishing."
+            )
+        return postiz.publish_clips(d, data_dir, once=True, remember=False, **kwargs)
 
     return publish
 
@@ -1072,7 +1075,7 @@ def install(
     from server.integrations import PRESETS
 
     if publisher is None and data_dir is not None:
-        publisher = woopsocial_publisher(data_dir)
+        publisher = postiz_publisher(data_dir)
     from pathlib import Path
 
     watcher = ChannelWatcher(
@@ -1176,7 +1179,7 @@ def install(
         everything already scheduled. For the preview beside the controls;
         it reserves nothing."""
         from publish.errors import PublishError
-        from server import woopsocial_service as woop
+        from server import postiz_service as postiz
 
         try:
             PublishSettings(per_day=per_day, gap_hours=gap_hours, day_start=day_start)
@@ -1184,11 +1187,11 @@ def install(
             raise HTTPException(400, "Those schedule settings are not valid.") from e
         d = db()
         try:
-            times = woop.schedule_times(
+            times = postiz.schedule_times(
                 d, max(1, min(20, count)), per_day=per_day, gap_hours=gap_hours,
                 day_start=day_start,
             )
-            return {"times": times, "already_scheduled": len(woop.committed_times(d))}
+            return {"times": times, "already_scheduled": len(postiz.committed_times(d))}
         except PublishError as e:
             raise HTTPException(400, e.message) from e
         finally:

@@ -189,7 +189,7 @@ class _OutcomeDB:
 
 def _capture_publish(monkeypatch, tmp_path):
     jobs = pytest.importorskip("server.jobs")
-    woop = pytest.importorskip("server.woopsocial_service")
+    woop = pytest.importorskip("server.postiz_service")
     called = {}
     monkeypatch.setattr(woop, "is_enabled", lambda db: True)
     monkeypatch.setattr(woop, "has_key", lambda d: True)

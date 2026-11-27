@@ -2,14 +2,14 @@
 
 Both came from one real run: 37 clips were accepted in a single batch, five
 reached YouTube, and the app could say nothing about the other 32 because
-every row sat at "processing" and nothing ever looked again. WoopSocial's
-free plan turned out to allow five posts a day, so the batch was a queue
-about eight days long rather than anything broken.
+every row sat at "processing" and nothing ever looked again. YouTube then
+turned out to allow five uploads a day, so the batch was a queue about eight
+days long rather than anything broken.
 """
 
 import pytest
 
-woop = pytest.importorskip("server.woopsocial_service")
+postiz = pytest.importorskip("server.postiz_service")
 
 
 class _Row(dict):
@@ -91,10 +91,11 @@ def two_clips(tmp_path):
 
 def _publisher(monkeypatch, sent):
     class FakePublisher:
-        def __init__(self, client, project):
+        def __init__(self, client, accounts=None):
             pass
 
-        def start(self, path, *, platforms, title, text, scheduled_for, overrides):
+        def start(self, path, *, platforms, title, text, scheduled_for, overrides,
+                  group="", draft=False, on_media=None):
             sent.append({
                 "platforms": list(platforms),
                 "title": title,
@@ -102,11 +103,11 @@ def _publisher(monkeypatch, sent):
             })
             return _Result(platforms)
 
-    monkeypatch.setattr("publish.woopsocial.WoopSocialPublisher", FakePublisher)
-    monkeypatch.setattr(woop, "make_client", lambda d: object())
-    monkeypatch.setattr(woop, "resolve_project", lambda db, c: "proj")
-    monkeypatch.setattr(woop, "load_settings", lambda db: {})
-    monkeypatch.setattr(woop, "save_settings", lambda db, patch: None)
+    monkeypatch.setattr("publish.postiz.PostizPublisher", FakePublisher)
+    monkeypatch.setattr(postiz, "client_from_settings", lambda db, data_dir: object())
+    monkeypatch.setattr(postiz, "resolve_accounts", lambda db, client: {})
+    monkeypatch.setattr(postiz, "load_settings", lambda db: {})
+    monkeypatch.setattr(postiz, "save_settings", lambda db, patch: None)
 
 
 def test_a_clip_can_be_held_back_from_one_platform(monkeypatch, tmp_path, two_clips):
@@ -116,7 +117,7 @@ def test_a_clip_can_be_held_back_from_one_platform(monkeypatch, tmp_path, two_cl
     _publisher(monkeypatch, sent)
     db = _FakeDB(clips=two_clips)
 
-    out = woop.publish_clips(
+    out = postiz.publish_clips(
         db, tmp_path,
         clip_ids=[1, 2],
         platforms=["youtube", "instagram"],
@@ -133,7 +134,7 @@ def test_string_keys_work_too(monkeypatch, tmp_path, two_clips):
     only one of those would drop the exclusion in silence."""
     sent = []
     _publisher(monkeypatch, sent)
-    woop.publish_clips(
+    postiz.publish_clips(
         _FakeDB(clips=two_clips), tmp_path,
         clip_ids=[1], platforms=["youtube", "instagram"],
         exclude={"1": ["instagram"]},
@@ -146,7 +147,7 @@ def test_a_clip_excluded_everywhere_is_skipped_not_posted_empty(
 ):
     sent = []
     _publisher(monkeypatch, sent)
-    out = woop.publish_clips(
+    out = postiz.publish_clips(
         _FakeDB(clips=two_clips), tmp_path,
         clip_ids=[1, 2], platforms=["youtube"],
         exclude={1: ["youtube"]},
@@ -162,7 +163,7 @@ def test_no_exclude_behaves_exactly_as_before(monkeypatch, tmp_path, two_clips):
     send everything everywhere."""
     sent = []
     _publisher(monkeypatch, sent)
-    woop.publish_clips(
+    postiz.publish_clips(
         _FakeDB(clips=two_clips), tmp_path,
         clip_ids=[1, 2], platforms=["youtube", "instagram"],
     )
@@ -174,7 +175,7 @@ def test_no_exclude_behaves_exactly_as_before(monkeypatch, tmp_path, two_clips):
 def test_rubbish_in_exclude_is_ignored_rather_than_fatal(monkeypatch, tmp_path, two_clips):
     sent = []
     _publisher(monkeypatch, sent)
-    woop.publish_clips(
+    postiz.publish_clips(
         _FakeDB(clips=two_clips), tmp_path,
         clip_ids=[1], platforms=["youtube"],
         exclude={"not-a-number": ["youtube"]},
@@ -196,67 +197,77 @@ def test_in_flight_returns_each_request_once():
         _pub(2, "req-a", "processing"),
         _pub(3, "req-b", "queued"),
     ])
-    assert woop.in_flight(db) == ["req-a", "req-b"]
+    assert postiz.in_flight(db) == ["req-a", "req-b"]
 
 
-def test_nothing_in_flight_asks_woopsocial_nothing(monkeypatch, tmp_path):
+def test_nothing_in_flight_asks_the_backend_nothing(monkeypatch, tmp_path):
     monkeypatch.setattr(
-        woop, "make_client", lambda d: pytest.fail("should not have called out")
+        postiz, "client_from_settings", lambda db, d: pytest.fail("should not call out")
     )
-    out = woop.refresh_in_flight(_FakeDB(publishes=[]), tmp_path)
+    out = postiz.refresh_in_flight(_FakeDB(publishes=[]), tmp_path)
     assert out == {"checked": 0, "updated": 0, "still_waiting": 0, "failed": 0}
 
 
-def test_refresh_writes_back_what_it_learns(monkeypatch, tmp_path):
-    """The rows said "processing" forever, which is why a five-a-day limit
-    was indistinguishable from a failure."""
-    db = _FakeDB(
-        clips={1: _Row(id=1, video_id="v", start_s=0, end_s=1)},
-        publishes=[_pub(1, "req-a", "processing")],
-    )
+def test_refresh_writes_back_what_it_learns(tmp_path):
+    """The rows said "queued" forever, which is why a five-a-day limit was
+    indistinguishable from a failure.
 
-    class FakePublisher:
-        def __init__(self, client, project):
-            pass
+    Deliberately against the real database and a real (fake) Postiz: one
+    list call per refresh, matched by post id, is the behaviour that matters —
+    a monkeypatched publisher would prove only that the test can count.
+    """
+    from core.state import StateDB
+    from tests.mock_postiz import MockPostiz
 
-        def check(self, request_id):
-            assert request_id == "req-a"
-            return _Result(["youtube"])
+    server = MockPostiz().start()
+    try:
+        db = StateDB(tmp_path / "state.db")
+        data_dir = tmp_path / "data"
+        data_dir.mkdir()
+        postiz.save_settings(db, {"enabled": True, "base_url": server.url})
+        postiz.save_key(data_dir, server.api_key)
 
-    monkeypatch.setattr("publish.woopsocial.WoopSocialPublisher", FakePublisher)
-    monkeypatch.setattr(woop, "make_client", lambda d: object())
-    monkeypatch.setattr(woop, "resolve_project", lambda db_, c: "proj")
+        db.upsert_video("v", title="t")
+        clip_path = tmp_path / "c.mp4"
+        clip_path.write_bytes(b"x")
+        clip = db.add_clip("v", 0, 20, 80, "h", path=str(clip_path))
+        postiz.publish_clips(db, data_dir, clip_ids=[clip], platforms=["youtube"])
+        post_id = db.clip_publishes(clip)[0]["post_id"]
+        server.publish(post_id, "https://youtu.be/abc")
 
-    out = woop.refresh_in_flight(db, tmp_path)
-    assert out["checked"] == 1
-    assert out["updated"] == 1
-    assert db.recorded and db.recorded[0][1] == "youtube"
-    assert db.recorded[0][2]["post_url"] == "https://youtu.be/abc"
+        out = postiz.refresh_in_flight(db, data_dir)
+        row = db.clip_publishes(clip)[0]
+        db.conn.close()
+
+        assert out["checked"] == 1
+        assert out["updated"] == 1
+        assert row["state"] == "published"
+        assert row["post_url"] == "https://youtu.be/abc"
+        assert row["request_id"], "the fan-out id survives a status refresh"
+    finally:
+        server.stop()
 
 
-def test_one_unreachable_request_does_not_stop_the_others(monkeypatch, tmp_path):
-    db = _FakeDB(
-        clips={1: _Row(id=1, video_id="v", start_s=0, end_s=1),
-               2: _Row(id=2, video_id="v", start_s=0, end_s=1)},
-        publishes=[_pub(1, "req-a", "processing"), _pub(2, "req-b", "processing")],
-    )
+def test_an_unreachable_instance_does_not_stop_a_refresh(tmp_path):
+    """A refresh is a read: one failure is counted, never raised."""
+    from core.state import StateDB
 
-    class FakePublisher:
-        def __init__(self, client, project):
-            pass
+    db = StateDB(tmp_path / "state.db")
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    # A port nothing listens on, with a row that would need asking about.
+    postiz.save_settings(db, {"enabled": True, "base_url": "http://127.0.0.1:9"})
+    postiz.save_key(data_dir, "a-key")
+    db.upsert_video("v", title="t")
+    clip_path = tmp_path / "c.mp4"
+    clip_path.write_bytes(b"x")
+    clip = db.add_clip("v", 0, 20, 80, "h", path=str(clip_path))
+    db.record_clip_publish(clip, "youtube", {"state": "queued", "post_id": "post-1"})
 
-        def check(self, request_id):
-            if request_id == "req-a":
-                raise RuntimeError("gone")
-            return _Result(["youtube"])
-
-    monkeypatch.setattr("publish.woopsocial.WoopSocialPublisher", FakePublisher)
-    monkeypatch.setattr(woop, "make_client", lambda d: object())
-    monkeypatch.setattr(woop, "resolve_project", lambda db_, c: "proj")
-
-    out = woop.refresh_in_flight(db, tmp_path)
+    out = postiz.refresh_in_flight(db, data_dir)
+    db.conn.close()
     assert out["failed"] == 1
-    assert out["updated"] == 1, "the reachable one still got updated"
+    assert out["updated"] == 0
 
 
 # ---- a daily budget, not a flat interval ------------------------------------
@@ -315,7 +326,7 @@ def test_a_skipped_clip_does_not_burn_a_slot(monkeypatch, tmp_path, two_clips):
     # Both clips, nothing excluded: slot one and slot two.
     both = []
     _publisher(monkeypatch, both)
-    woop.publish_clips(
+    postiz.publish_clips(
         _FakeDB(clips=two_clips), tmp_path,
         clip_ids=[1, 2], platforms=["youtube"],
         per_day=5, gap_hours=1, start_at=start,
@@ -327,7 +338,7 @@ def test_a_skipped_clip_does_not_burn_a_slot(monkeypatch, tmp_path, two_clips):
     # Clip 1 held back: clip 2 must take the FIRST slot, not the second.
     one = []
     _publisher(monkeypatch, one)
-    woop.publish_clips(
+    postiz.publish_clips(
         _FakeDB(clips=two_clips), tmp_path,
         clip_ids=[1, 2], platforms=["youtube"],
         exclude={1: ["youtube"]},
@@ -359,7 +370,7 @@ def test_nothing_scheduled_behaves_exactly_like_before():
 
 def test_a_second_batch_never_doubles_up_a_day():
     """The bug this exists for: 37 posts over eight days plus 20 more, both
-    at five a day, used to put ten on each of the first four days. WoopSocial
+    at five a day, used to put ten on each of the first four days. The platform
     allows five, so half the run failed."""
     sched = pytest.importorskip("publish.schedule")
     start = _at(0, 0)
@@ -413,10 +424,10 @@ def test_an_explicit_start_beats_the_queue(monkeypatch, tmp_path, two_clips):
     _publisher(monkeypatch, sent)
     db = _FakeDB(clips=two_clips)
     monkeypatch.setattr(
-        woop, "committed_times",
+        postiz, "committed_times",
         lambda d: pytest.fail("a chosen start must not consult the queue"),
     )
-    woop.publish_clips(
+    postiz.publish_clips(
         db, tmp_path, clip_ids=[1], platforms=["youtube"],
         per_day=5, gap_hours=1, start_at=_at(0, 0),
     )
@@ -442,16 +453,17 @@ def _caption(monkeypatch, tmp_path, *, title="", hook="", description=""):
     captured = {}
 
     class FakePublisher:
-        def __init__(self, client, project):
+        def __init__(self, client, accounts=None):
             pass
 
-        def start(self, path, *, platforms, title, text, scheduled_for, overrides):
+        def start(self, path, *, platforms, title, text, scheduled_for, overrides,
+                  group="", draft=False, on_media=None):
             captured["text"] = text
             captured["title"] = title
             return _Result(platforms)
 
-    monkeypatch.setattr("publish.woopsocial.WoopSocialPublisher", FakePublisher)
-    woop.publish_clips(
+    monkeypatch.setattr("publish.postiz.PostizPublisher", FakePublisher)
+    postiz.publish_clips(
         _FakeDB(clips={1: clip}), tmp_path, clip_ids=[1], platforms=["tiktok"]
     )
     return captured
@@ -511,11 +523,11 @@ class _Worker:
 
 def test_the_worker_asks_the_provider_on_its_own(monkeypatch, tmp_path):
     called = {}
-    monkeypatch.setattr(woop, "is_enabled", lambda db: True)
-    monkeypatch.setattr(woop, "has_key", lambda d: True)
-    monkeypatch.setattr(woop, "in_flight", lambda db: ["req-a"])
+    monkeypatch.setattr(postiz, "is_enabled", lambda db: True)
+    monkeypatch.setattr(postiz, "has_key", lambda d: True)
+    monkeypatch.setattr(postiz, "in_flight", lambda db: ["req-a"])
     monkeypatch.setattr(
-        woop, "refresh_in_flight",
+        postiz, "refresh_in_flight",
         lambda db, d: called.setdefault("ran", True)
         or {"checked": 1, "updated": 1, "still_waiting": 0, "failed": 0},
     )
@@ -527,11 +539,11 @@ def test_it_does_not_ask_again_immediately(monkeypatch, tmp_path):
     """Delivery takes hours. A tight loop would spend its life asking about
     posts due on Thursday."""
     runs = []
-    monkeypatch.setattr(woop, "is_enabled", lambda db: True)
-    monkeypatch.setattr(woop, "has_key", lambda d: True)
-    monkeypatch.setattr(woop, "in_flight", lambda db: ["req-a"])
+    monkeypatch.setattr(postiz, "is_enabled", lambda db: True)
+    monkeypatch.setattr(postiz, "has_key", lambda d: True)
+    monkeypatch.setattr(postiz, "in_flight", lambda db: ["req-a"])
     monkeypatch.setattr(
-        woop, "refresh_in_flight",
+        postiz, "refresh_in_flight",
         lambda db, d: runs.append(1) or {"checked": 1, "updated": 0, "still_waiting": 1, "failed": 0},
     )
     worker = _Worker(tmp_path).w
@@ -542,11 +554,11 @@ def test_it_does_not_ask_again_immediately(monkeypatch, tmp_path):
 
 
 def test_nothing_in_flight_asks_nothing(monkeypatch, tmp_path):
-    monkeypatch.setattr(woop, "is_enabled", lambda db: True)
-    monkeypatch.setattr(woop, "has_key", lambda d: True)
-    monkeypatch.setattr(woop, "in_flight", lambda db: [])
+    monkeypatch.setattr(postiz, "is_enabled", lambda db: True)
+    monkeypatch.setattr(postiz, "has_key", lambda d: True)
+    monkeypatch.setattr(postiz, "in_flight", lambda db: [])
     monkeypatch.setattr(
-        woop, "refresh_in_flight", lambda db, d: pytest.fail("nothing to ask about")
+        postiz, "refresh_in_flight", lambda db, d: pytest.fail("nothing to ask about")
     )
     _Worker(tmp_path).w._refresh_provider_posts(object())
 
@@ -554,13 +566,13 @@ def test_nothing_in_flight_asks_nothing(monkeypatch, tmp_path):
 def test_an_unreachable_provider_does_not_break_the_worker(monkeypatch, tmp_path, capsys):
     """This worker exists to run uploads. A status check failing must never
     disturb that."""
-    monkeypatch.setattr(woop, "is_enabled", lambda db: True)
-    monkeypatch.setattr(woop, "has_key", lambda d: True)
-    monkeypatch.setattr(woop, "in_flight", lambda db: ["req-a"])
+    monkeypatch.setattr(postiz, "is_enabled", lambda db: True)
+    monkeypatch.setattr(postiz, "has_key", lambda d: True)
+    monkeypatch.setattr(postiz, "in_flight", lambda db: ["req-a"])
 
     def boom(db, d):
         raise RuntimeError("woopsocial is down")
 
-    monkeypatch.setattr(woop, "refresh_in_flight", boom)
+    monkeypatch.setattr(postiz, "refresh_in_flight", boom)
     _Worker(tmp_path).w._refresh_provider_posts(object())  # must not raise
     assert "woopsocial is down" in capsys.readouterr().out

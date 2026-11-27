@@ -622,12 +622,12 @@ class Worker(threading.Thread):
         if not video_id:
             return
         try:
-            from server import woopsocial_service as woop
+            from server import postiz_service as postiz
 
-            if not woop.is_enabled(db) or not woop.has_key(
+            if not postiz.is_enabled(db) or not postiz.has_key(
                 Path(self.config["paths"]["data_dir"])
             ):
-                print("  Publish skipped: WoopSocial is not set up.")
+                print("  Publish skipped: the Postiz backend is not set up.")
                 return
             clip_ids = [int(c["id"]) for c in db.clips_for_video(video_id)]
             if not clip_ids:
@@ -649,11 +649,11 @@ class Worker(threading.Thread):
             per_day = int(then.get("per_day") or 0)
             if not every_hours and not per_day:
                 # Asked to publish, not told how fast. Everything at once is
-                # the one answer that is always wrong: WoopSocial takes five
-                # YouTube posts a day and rejects the rest.
-                per_day = woop.DEFAULT_PER_DAY
+                # the one answer that is always wrong: the platforms rate-limit
+                # a burst and the overflow is lost.
+                per_day = postiz.DEFAULT_PER_DAY
             print(f"  Publishing {len(clip_ids)} clip(s) to {', '.join(platforms)}...")
-            out = woop.publish_clips(
+            out = postiz.publish_clips(
                 db,
                 Path(self.config["paths"]["data_dir"]),
                 clip_ids=clip_ids,

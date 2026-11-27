@@ -752,12 +752,12 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
 
     remote_render_service.install(app, config, data_dir)
 
-    # A second multi-platform provider beside Upload-Post, not instead of it:
-    # a creator uses whichever they have an account with. Independent
-    # settings, independent key, independent routes.
-    from server import woopsocial_api
+    # Self-hosted publishing through Postiz: no subscription, no credits, and
+    # no third party between the creator and their own accounts. Independent
+    # settings, independent key, independent routes from Upload-Post.
+    from server import postiz_api
 
-    woopsocial_api.install(
+    postiz_api.install(
         app,
         config=config,
         db=db,
@@ -2880,7 +2880,7 @@ def create_app(config: dict, settings_path: Path) -> FastAPI:
                         clip_ids = [c["id"] for c in clips if c.get("path")]
                     structured = _api(
                         "POST",
-                        "/woopsocial/batch/plan",
+                        "/postiz/batch/plan",
                         {
                             "clip_ids": clip_ids,
                             "platforms": arguments.get("platforms") or ["youtube"],

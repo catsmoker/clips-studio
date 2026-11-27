@@ -103,25 +103,35 @@ class PublishWorker(threading.Thread):
             return
         self._next_provider_check = now + self.PROVIDER_CHECK_SECONDS
         try:
-            from server import woopsocial_service as woop
+            from server import postiz_service as postiz
 
-            if not woop.is_enabled(db) or not woop.has_key(self.data_dir):
+            if not postiz.is_enabled(db) or not postiz.has_key(self.data_dir):
                 return
             # First, anything a stop in mid-send left unsettled, so it is either
             # followed like any other post or safe to send again. Contained on
             # its own: failing here must not stop the ordinary refresh below.
             try:
-                settled = woop.reconcile_sending(db, self.data_dir)
+                settled = postiz.reconcile_sending(db, self.data_dir)
                 if settled["adopted"] or settled["failed"]:
                     print(
-                        f"  Interrupted sends: {settled['adopted']} found on WoopSocial, "
-                        f"{settled['failed']} never sent."
+                        f"  Interrupted sends: {settled['failed']} could not be confirmed "
+                        "and are reported as failures."
                     )
             except Exception as e:
                 print(f"  Could not settle interrupted sends: {e}")
-            if not woop.in_flight(db):
+            # Anything whose backoff has run out gets another attempt. Bounded
+            # per tick: a batch of failures must not turn into a flood.
+            try:
+                again = postiz.auto_retry(db, self.data_dir, limit=20)
+                if again.get("retried"):
+                    print(
+                        f"  Retrying {again['retried']} destination(s) after a failure."
+                    )
+            except Exception as e:
+                print(f"  Could not retry failed posts: {e}")
+            if not postiz.in_flight(db):
                 return
-            out = woop.refresh_in_flight(db, self.data_dir)
+            out = postiz.refresh_in_flight(db, self.data_dir)
             if out.get("updated"):
                 print(
                     f"  Publish status: {out['updated']} updated, "

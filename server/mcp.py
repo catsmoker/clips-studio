@@ -522,18 +522,22 @@ def _uploadpost_result(args: dict) -> str:
     return chr(10).join(lines)
 
 
-def _woopsocial_status(_args: dict) -> str:
-    status = _request("GET", "/woopsocial/status")
+def _postiz_status(_args: dict) -> str:
+    status = _request("GET", "/postiz/status")
     if not status.get("enabled"):
         return (
-            "Publishing through WoopSocial is switched off. The person turns it on in "
-            "Settings and adds their own API key; it cannot be done from here."
+            "Publishing through a self-hosted Postiz is switched off. The person turns "
+            "it on in Settings -> Publishing; it cannot be done from here."
         )
     if not status.get("has_key"):
-        return "WoopSocial is on but no API key is saved. The person adds theirs in Settings."
+        return (
+            "Postiz publishing is on but no API key is saved. The person connects their "
+            "backend in Settings -> Publishing."
+        )
+    instance = status.get("instance") or status.get("base_url") or "Postiz"
     platforms = status.get("platforms") or []
-    last = f" Last used: {', '.join(platforms)}." if platforms else ""
-    return f"WoopSocial is connected.{last}"
+    last = f" Connected platforms: {', '.join(platforms)}." if platforms else ""
+    return f"Postiz is connected at {instance}.{last}"
 
 
 def _schedule_clips_plan(args: dict) -> str:
@@ -566,7 +570,7 @@ def _schedule_clips_plan(args: dict) -> str:
     if args.get("start_at"):
         body["start_at"] = args["start_at"]
 
-    out = _request("POST", "/woopsocial/batch/plan", body)
+    out = _request("POST", "/postiz/batch/plan", body)
     items = out.get("items") or []
     if not items:
         return "Nothing to schedule: " + (
@@ -614,10 +618,10 @@ def _spacing(args: dict) -> dict:
     """How far apart the posts go, as the batch routes take it.
 
     A daily budget unless told otherwise. A flat every_hours still works when
-    given, but "all at once" is never the default: WoopSocial allows about five
+    given, but "all at once" is never the default: the platforms allow about five
     YouTube posts a day and rejects the rest, which is how 32 of 37 were lost.
     """
-    from server.woopsocial_service import DEFAULT_PER_DAY
+    from server.postiz_service import DEFAULT_PER_DAY
 
     every_hours = float(args.get("every_hours") or 0)
     per_day = int(args.get("per_day") or 0)
@@ -642,7 +646,7 @@ def _schedule_clips_execute(args: dict) -> str:
     }
     if args.get("start_at"):
         body["start_at"] = args["start_at"]
-    out = _request("POST", "/woopsocial/batch", body)
+    out = _request("POST", "/postiz/batch", body)
     started = out.get("started") or []
     skipped = out.get("skipped") or []
     lines = [f"Scheduled {len(started)} clip(s)."]
@@ -724,14 +728,15 @@ TOOLS: list[dict] = [
         "handler": _youtube_status,
     },
     {
-        "name": "woopsocial_status",
-        "title": "Is WoopSocial publishing ready",
+        "name": "postiz_status",
+        "title": "Is self-hosted publishing ready",
         "description": (
-            "Whether Clips Kitty can post to social platforms through the person's "
-            "WoopSocial account. Check this before offering to schedule anything."
+            "Whether Clips Kitty can post to social platforms through the person's own "
+            "self-hosted Postiz instance, and which platforms are connected. Check this "
+            "before offering to schedule anything."
         ),
         "inputSchema": {"type": "object", "properties": {}},
-        "handler": _woopsocial_status,
+        "handler": _postiz_status,
     },
     {
         "name": "schedule_clips_plan",
@@ -742,7 +747,7 @@ TOOLS: list[dict] = [
             "posts nothing. Give video_id to take every rendered clip from a video, or "
             "clip_ids for specific ones. Spacing: per_day for a daily budget (\"5 a "
             "day\" is per_day 5, the default when no spacing is given, because "
-            "WoopSocial allows about 5 YouTube posts a day), or every_hours for a flat "
+            "YouTube allows about 5 uploads a day), or every_hours for a flat "
             "gap (24 is one a day). Always show the result and get a clear yes — the "
             "person confirms in the app."
         ),
