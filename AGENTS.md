@@ -91,3 +91,25 @@ Upstream's conventions, which this fork follows: no third-party dependency
 where the standard library will do, a docstring that explains *why* rather than
 what, comments that name the failure they prevent, and tests that exercise the
 real database and a real (fake) server rather than mocks.
+
+## Merging upstream
+
+This branch is based on upstream **v2.1.0**. Upstream `main` has moved on
+substantially (a `campaigns/`, `connected_accounts/`, `posts_api.py`
+restructuring, and 90+ commits), so a merge is a real piece of work rather
+than a fast-forward:
+
+1. `git fetch upstream main`
+2. `git merge upstream/main` on a scratch branch, and resolve the publishing
+   files by hand — `publish/`, `server/postiz_*`, `ui/src/renderer/src/lib/uploadpost.ts`
+   and the publish dialog are where upstream's own publishing changes will
+   land.
+3. Keep this fork's three local modifications (end card off, oversized-clip
+   compression, no double-posting) and re-apply them where upstream moved the
+   code; the tests named in "Checks" fail loudly if one is dropped.
+4. Run the full suite and compare the failure list with the one recorded in
+   this file: only the environment-only failures listed above may appear.
+
+Nothing in the publishing layer depends on upstream's newer modules, so a
+partial merge (upstream everything except `publish/` and the provider UI) is
+also a legitimate route.
