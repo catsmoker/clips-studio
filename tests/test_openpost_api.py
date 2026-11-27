@@ -251,6 +251,13 @@ def test_the_setup_route_writes_the_env_without_starting(client):
     assert (client.data_dir / "publishing" / "openpost" / ".env").exists()
 
 
+def test_the_install_job_starts_idle_and_reports_the_folder(client):
+    body = client.get("/openpost/backend/install-status").json()
+    assert body["state"] == "idle"
+    assert body["installed"] is False
+    assert body["folder"].endswith(("publishing/openpost", "publishing\openpost"))
+
+
 def test_starting_without_the_binary_says_so(client):
     body = client.post("/openpost/backend/start", json={"port": 8093, "wait": False}).json()
     assert body["job"]["state"] in ("running", "failed")

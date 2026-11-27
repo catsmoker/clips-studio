@@ -59,6 +59,43 @@ import type { RemoteRenderState } from './remoteRender'
 
 export const API_BASE = 'http://127.0.0.1:8765'
 
+/** Which self-hosted publishing backend the publish routes talk to.
+ *
+ *  Both are open source and run on this machine, and both are mounted from the
+ *  same route code (`/openpost/*`, pub(`/*`)), so every call below is the
+ *  same call with a different prefix. OpenPost is the default because it is a
+ *  single program with no Docker; Postiz stays for anyone who already runs it.
+ */
+export type PublishingBackend = 'openpost' | 'postiz'
+
+const PUBLISHING_STORE = 'clips-kitty.publishing.backend'
+
+function readPublishingBackend(): PublishingBackend {
+  try {
+    return localStorage.getItem(PUBLISHING_STORE) === 'postiz' ? 'postiz' : 'openpost'
+  } catch {
+    return 'openpost'
+  }
+}
+
+let publishingBackend: PublishingBackend = readPublishingBackend()
+
+export function getPublishingBackend(): PublishingBackend {
+  return publishingBackend
+}
+
+export function setPublishingBackend(next: PublishingBackend): void {
+  publishingBackend = next
+  try {
+    localStorage.setItem(PUBLISHING_STORE, next)
+  } catch {
+    /* a browser refusing storage must not break publishing */
+  }
+}
+
+/** pub(`/status`) or `/openpost/status`, depending on the choice above. */
+const pub = (path: string): string => `/${getPublishingBackend()}${path}`
+
 /** What the Gaming / Reaction layout editor shows frames of. */
 export type LayoutSource = { clipId: number } | { url?: string; path?: string }
 
@@ -790,7 +827,7 @@ export const api = {
   // Open source, self-hosted, no subscription. The routes keep the shape the
   // paid provider's had, so the publish panel drives either the same way.
 
-  postizStatus: () => request<PostizStatus>('/postiz/status'),
+  postizStatus: () => request<PostizStatus>(pub('/status')),
   patchPostizSettings: (patch: {
     enabled?: boolean
     base_url?: string
@@ -799,21 +836,21 @@ export const api = {
     max_upload_mb?: number
     accounts?: Record<string, string>
   }) =>
-    request<PostizStatus>('/postiz/settings', {
+    request<PostizStatus>(pub('/settings'), {
       method: 'PATCH',
       body: JSON.stringify(patch)
     }),
   /** The address and the key together: a key alone belongs to an instance
    *  nobody told Clips Kitty about. */
   putPostizKey: (apiKey: string, baseUrl: string) =>
-    request<PostizStatus & { accounts: number }>('/postiz/key', {
+    request<PostizStatus & { accounts: number }>(pub('/key'), {
       method: 'PUT',
       body: JSON.stringify({ api_key: apiKey, base_url: baseUrl })
     }),
   deletePostizKey: () =>
-    request<PostizStatus & { removed: boolean }>('/postiz/key', { method: 'DELETE' }),
+    request<PostizStatus & { removed: boolean }>(pub('/key'), { method: 'DELETE' }),
   postizTest: () =>
-    request<PostizHealth & { connections?: PostizConnection[] }>('/postiz/test', {
+    request<PostizHealth & { connections?: PostizConnection[] }>(pub('/test'), {
       method: 'POST'
     }),
   postizConnections: () =>
@@ -822,9 +859,9 @@ export const api = {
       chosen: Record<string, string>
       publishable: string[]
       connect_url: string
-    }>('/postiz/connections'),
+    }>(pub('/connections')),
   choosePostizAccounts: (accounts: Record<string, string>) =>
-    request<{ chosen: Record<string, string> }>('/postiz/accounts', {
+    request<{ chosen: Record<string, string> }>(pub('/accounts'), {
       method: 'POST',
       body: JSON.stringify({ accounts })
     }),
@@ -840,14 +877,14 @@ export const api = {
       draft?: boolean
     }
   ) =>
-    request<FanOut & { draft?: boolean }>(`/postiz/clips/${clipId}/publish`, {
+    request<FanOut & { draft?: boolean }>(pub(`/clips/${clipId}/publish`), {
       method: 'POST',
       body: JSON.stringify(body)
     }),
   refreshPostiz: (postId: string) =>
-    request<FanOut>(`/postiz/refresh/${encodeURIComponent(postId)}`, { method: 'POST' }),
+    request<FanOut>(pub(`/refresh/${encodeURIComponent(postId)}`), { method: 'POST' }),
   postizBatchHistory: (clipIds: number[]) =>
-    request<{ sent: Record<number, string[]> }>('/postiz/batch/history', {
+    request<{ sent: Record<number, string[]> }>(pub('/batch/history'), {
       method: 'POST',
       body: JSON.stringify({ clip_ids: clipIds })
     }),
@@ -873,14 +910,14 @@ export const api = {
     request<{
       started: { clip_id: number; request_id: string; scheduled_for: string }[]
       skipped: { clip_id: number; reason: string }[]
-    }>('/postiz/batch', { method: 'POST', body: JSON.stringify(body) }),
+    }>(pub('/batch'), { method: 'POST', body: JSON.stringify(body) }),
 
   /** Stage clips in Postiz without scheduling them, for reviewing there. */
   postizDrafts: (body: { clip_ids: number[]; platforms: string[] }) =>
     request<{
       started: { clip_id: number; request_id: string; draft?: boolean }[]
       skipped: { clip_id: number; reason: string }[]
-    }>('/postiz/drafts', { method: 'POST', body: JSON.stringify(body) }),
+    }>(pub('/drafts'), { method: 'POST', body: JSON.stringify(body) }),
 
   /** Everything with a time on it, soonest first. */
   postizSchedule: () =>
@@ -894,7 +931,7 @@ export const api = {
         error: string
         title: string
       }[]
-    }>('/postiz/schedule'),
+    }>(pub('/schedule')),
 
   /** What Clips Kitty has sent, whatever the provider, newest first. */
   postizHistory: (limit = 50) =>
@@ -910,27 +947,27 @@ export const api = {
         updated_at: string
         title: string
       }[]
-    }>(`/postiz/history?limit=${limit}`),
+    }>(pub(`/history?limit=${limit}`)),
 
   /** Ask Postiz what became of everything still in the air. Without it rows
    *  sit at "queued" forever and a slow queue is indistinguishable from a
    *  batch that failed. */
   postizRefresh: () =>
     request<{ checked: number; updated: number; still_waiting: number; failed: number }>(
-      '/postiz/refresh',
+      pub('/refresh'),
       { method: 'POST' }
     ),
 
   /** Send the destinations that failed, and only those. */
   postizRetry: (body: { clip_ids?: number[]; platforms?: string[] }) =>
-    request<{ retried: number; clips: number }>('/postiz/retry', {
+    request<{ retried: number; clips: number }>(pub('/retry'), {
       method: 'POST',
       body: JSON.stringify(body)
     }),
 
   /** Withdraw a scheduled post that has not gone out yet. */
   postizDeletePost: (postId: string) =>
-    request<{ deleted: boolean }>(`/postiz/posts/${encodeURIComponent(postId)}`, {
+    request<{ deleted: boolean }>(pub(`/posts/${encodeURIComponent(postId)}`), {
       method: 'DELETE'
     }),
 
@@ -938,31 +975,53 @@ export const api = {
   // Start, stop, inspect and back up the Docker stack Clips Kitty can run for
   // itself, so nothing has to be installed by hand.
 
-  publishingBackend: () => request<BackendStatus>('/postiz/backend/status'),
+  publishingBackend: () => request<BackendStatus>(pub('/backend/status')),
+  /** OpenPost only: fetch the server binary. Answers the job, not the bytes;
+   *  poll `installPublishingBackendStatus` while it downloads. */
+  installPublishingBackend: () =>
+    request<
+      BackendStatus & {
+        state: string
+        done: number
+        total: number
+        version: string
+        error: string
+      }
+    >(pub('/backend/install'), { method: 'POST' }),
+  installPublishingBackendStatus: () =>
+    request<
+      BackendStatus & {
+        state: string
+        done: number
+        total: number
+        version: string
+        error: string
+      }
+    >(pub('/backend/install-status')),
   startPublishingBackend: (port = 0) =>
-    request<BackendStatus>('/postiz/backend/start', {
+    request<BackendStatus>(pub('/backend/start'), {
       method: 'POST',
       body: JSON.stringify({ port })
     }),
   stopPublishingBackend: () =>
-    request<{ ok: boolean; error: string }>('/postiz/backend/stop', { method: 'POST' }),
+    request<{ ok: boolean; error: string }>(pub('/backend/stop'), { method: 'POST' }),
   setupPublishingBackend: (port = 0) =>
-    request<BackendStatus & { ok: boolean; url: string }>('/postiz/backend/setup', {
+    request<BackendStatus & { ok: boolean; url: string }>(pub('/backend/setup'), {
       method: 'POST',
       body: JSON.stringify({ port })
     }),
   setPublishingRegistration: (open: boolean) =>
-    request<{ ok: boolean; registration: string }>('/postiz/backend/registration', {
+    request<{ ok: boolean; registration: string }>(pub('/backend/registration'), {
       method: 'POST',
       body: JSON.stringify({ open })
     }),
   backupPublishingBackend: () =>
     request<{ ok: boolean; folder: string; database_dumped: boolean; note: string }>(
-      '/postiz/backend/backup',
+      pub('/backend/backup'),
       { method: 'POST' }
     ),
   publishingLogs: (tail = 200) =>
-    request<{ ok: boolean; logs: string; error: string }>(`/postiz/backend/logs?tail=${tail}`),
+    request<{ ok: boolean; logs: string; error: string }>(pub(`/backend/logs?tail=${tail}`)),
 
   // ---- watched channels ----
   // A channel posts, its video is queued once, and its clips are published,

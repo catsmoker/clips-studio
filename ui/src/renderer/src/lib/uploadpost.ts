@@ -274,5 +274,16 @@ export type BackendStatus = {
   engine_running: boolean
   engine_error: string
   install_hint: string
+  /** OpenPost only: is the server program already downloaded, and where does
+   *  it live. The Docker stack answers `configured` instead. */
+  installed?: boolean
+  runtime?: string
+  size?: number
+  version?: string
+  signups_open?: boolean
+  folder?: string
+  database_mb?: number
+  media_mb?: number
+  ready?: boolean
   job?: { state: string; started_at: string; error: string; result?: Record<string, unknown> }
 }

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../lib/api'
+import {
+  api,
+  getPublishingBackend,
+  setPublishingBackend,
+  type PublishingBackend
+} from '../lib/api'
 import { t } from '../lib/i18n'
 import {
   type BackendStatus,
@@ -30,6 +35,11 @@ import {
 const POLL_MS = 4000
 
 export default function PostizCard(): JSX.Element {
+  const [kind, setKind] = useState<PublishingBackend>(getPublishingBackend())
+  // Two open-source backends, one panel. The label is used in the copy so the
+  // instructions name the program the person actually chose.
+  const label = kind === 'openpost' ? 'OpenPost' : 'Postiz'
+  const [installing, setInstalling] = useState<{ done: number; total: number } | null>(null)
   const [status, setStatus] = useState<PostizStatus | null>(null)
   const [backend, setBackend] = useState<BackendStatus | null>(null)
   const [health, setHealth] = useState<PostizHealth | null>(null)
@@ -40,7 +50,7 @@ export default function PostizCard(): JSX.Element {
   const [baseUrl, setBaseUrl] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [showKey, setShowKey] = useState(false)
-  const [port, setPort] = useState(4007)
+  const [port, setPort] = useState(kind === 'openpost' ? 8080 : 4007)
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -125,8 +135,48 @@ export default function PostizCard(): JSX.Element {
     void withBusy('test', async () => {
       const got = await api.postizTest()
       setHealth(got)
-      if (got.authorised) say(`${t('Postiz answered with')} ${got.accounts} ${t('channels.')}`)
-      else failed(got.error || t('Postiz did not answer.'))
+      if (got.authorised) say(`${label} ${t('answered with')} ${got.accounts} ${t('channels.')}`)
+      else failed(got.error || `${label} ${t('did not answer.')}`)
+    })
+
+  const chooseBackend = (next: PublishingBackend): void => {
+    if (next === kind) return
+    setPublishingBackend(next)
+    setKind(next)
+    setPort(next === 'openpost' ? 8080 : 4007)
+    setBaseUrl('')
+    setStatus(null)
+    setHealth(null)
+    setConnections([])
+    setNotice('')
+    setError('')
+    // Reloaded on the next tick so the request goes to the new prefix.
+    setTimeout(() => void load(), 0)
+  }
+
+  const installBackend = (): void =>
+    void withBusy('install', async () => {
+      setInstalling({ done: 0, total: 0 })
+      await api.installPublishingBackend()
+      // The download is a background job; poll it so the panel shows real
+      // progress instead of a spinner with no end.
+      for (let i = 0; i < 600; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+        const got = await api.installPublishingBackendStatus()
+        if (got.state === 'failed') {
+          setInstalling(null)
+          throw new Error(got.error || t('The download did not finish.'))
+        }
+        setInstalling({ done: got.done, total: got.total })
+        if (got.state === 'done') {
+          setInstalling(null)
+          say(`${label} ${got.version || ''} ${t('downloaded. Press start.')}`.trim())
+          await load()
+          return
+        }
+      }
+      setInstalling(null)
+      throw new Error(t('The download is taking longer than expected. Try again later.'))
     })
 
   const startBackend = (): void =>
@@ -134,9 +184,11 @@ export default function PostizCard(): JSX.Element {
       const got = await api.startPublishingBackend(port)
       setBackend(got)
       say(
-        t(
-          'Starting Postiz. The first run downloads a few images, so this can take a few minutes.'
-        )
+        kind === 'openpost'
+          ? t('Starting OpenPost. It answers in a few seconds.')
+          : t(
+              'Starting Postiz. The first run downloads a few images, so this can take a few minutes.'
+            )
       )
     })
 
@@ -208,10 +260,28 @@ export default function PostizCard(): JSX.Element {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="font-semibold">{t('Publishing')}</h3>
+          <div className="mt-2 inline-flex rounded-md border border-raised overflow-hidden text-xs">
+            {(['openpost', 'postiz'] as const).map((option) => (
+              <button
+                key={option}
+                className={`px-2 py-1 ${
+                  kind === option ? 'bg-accent text-white' : 'text-muted hover:text-ink'
+                }`}
+                onClick={() => chooseBackend(option)}
+                aria-pressed={kind === option}
+              >
+                {option === 'openpost' ? t('OpenPost (no Docker)') : t('Postiz (Docker)')}
+              </button>
+            ))}
+          </div>
           <p className="text-xs text-muted mt-1 max-w-xl">
-            {t(
-              'Clips are published through Postiz, a free open-source scheduler you run yourself. Your accounts stay yours: no subscription, no credits, no limit on posts.'
-            )}
+            {kind === 'openpost'
+              ? t(
+                  'Clips are published through OpenPost, a free open-source scheduler that runs on this PC as a single program. Your accounts stay yours: no subscription, no credits, no limit on posts, and no Docker.'
+                )
+              : t(
+                  'Clips are published through Postiz, a free open-source scheduler you run yourself. Your accounts stay yours: no subscription, no credits, no limit on posts.'
+                )}
           </p>
         </div>
         <label className="inline-flex items-center gap-2 text-sm shrink-0">
@@ -252,7 +322,7 @@ export default function PostizCard(): JSX.Element {
             {busy === 'test' ? t('Checking…') : t('Test connection')}
           </button>
           <button className="btn-ghost !py-0.5 !px-2 text-[11px]" onClick={() => open(connectUrl || status?.base_url || '')}>
-            {t('Open Postiz ↗')}
+            {`${t('Open')} ${label} ↗`}
           </button>
         </div>
       )}
@@ -261,12 +331,38 @@ export default function PostizCard(): JSX.Element {
       {!status?.enabled && (
         <div className="space-y-3">
           <div className="border border-raised rounded-lg p-3 space-y-2">
-            <p className="text-sm font-medium">{t('Where should Postiz run?')}</p>
-            <p className="text-xs text-muted">
-              {t(
-                'Clips Kitty can run it for you in Docker on this PC, or you can point at an instance you already have on a server or NAS.'
-              )}
+            <p className="text-sm font-medium">
+              {kind === 'openpost'
+                ? t('OpenPost runs as one program on this PC. No Docker.')
+                : t('Where should Postiz run?')}
             </p>
+            <p className="text-xs text-muted">
+              {kind === 'openpost'
+                ? t(
+                    'OpenPost is a single Windows program with its own database. Clips Kitty downloads it once (about 490 MB), starts it on the port below, and stops it when you ask. Nothing else is installed, no administrator prompt appears, and no WSL or Docker Desktop is needed. You can also point at an instance you already run.'
+                  )
+                : t(
+                    'Clips Kitty can run it for you in Docker on this PC, or you can point at an instance you already have on a server or NAS.'
+                  )}
+            </p>
+            {kind === 'openpost' && backend && !backend.installed && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  className="btn-accent !py-1 !px-3 text-xs"
+                  disabled={Boolean(busy)}
+                  onClick={installBackend}
+                >
+                  {busy === 'install' ? t('Downloading…') : t('Download OpenPost (490 MB)')}
+                </button>
+                {installing && (
+                  <span className="text-xs text-muted">
+                    {installing.total
+                      ? `${Math.round((installing.done / installing.total) * 100)}%`
+                      : `${Math.round(installing.done / (1024 * 1024))} MB`}
+                  </span>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex items-center gap-2">
@@ -290,7 +386,9 @@ export default function PostizCard(): JSX.Element {
                   ? t('Starting…')
                   : backend?.running
                     ? t('Start again')
-                    : t('Start Postiz for me')}
+                    : kind === 'openpost'
+                      ? t('Start OpenPost for me')
+                      : t('Start Postiz for me')}
               </button>
               {backend?.running && (
                 <button
@@ -304,7 +402,7 @@ export default function PostizCard(): JSX.Element {
             </div>
 
             {/* What is actually wrong, in the words of the fix. */}
-            {backend && !backend.docker && (
+            {kind === 'postiz' && backend && !backend.docker && (
               <p className="text-xs text-warn">{backend.install_hint}</p>
             )}
             {backend && backend.docker && !backend.engine_running && (
@@ -315,7 +413,7 @@ export default function PostizCard(): JSX.Element {
             )}
             {backend?.job?.state === 'done' && backend.job.result?.ready === false && (
               <p className="text-xs text-warn">
-                {t('Postiz is starting but has not answered yet. Give it a minute, then test the connection.')}
+                {`${label} ${t('is starting but has not answered yet. Give it a moment, then test the connection.')}`}
               </p>
             )}
             {backend?.running && (
@@ -367,7 +465,11 @@ export default function PostizCard(): JSX.Element {
           <li className="flex gap-2">
             <span className="text-muted shrink-0">3.</span>
             <span className="text-ink">
-              {t('In Postiz go to Settings → Developers, create a public API key, and copy it.')}
+              {kind === 'openpost'
+                ? t(
+                    'In OpenPost go to Settings → Personal → Developer, create a token with the write scope for this workspace, and copy it.'
+                  )
+                : t('In Postiz go to Settings → Developers, create a public API key, and copy it.')}
             </span>
           </li>
           <li className="flex gap-2">
@@ -379,7 +481,7 @@ export default function PostizCard(): JSX.Element {
 
       <div className="space-y-2">
         <label className="label block" htmlFor="postiz-key">
-          {t('Postiz API key')}
+          {`${label} ${t('API key')}`}
         </label>
         {status?.has_key ? (
           <div className="flex items-center gap-2 flex-wrap text-sm">
@@ -415,7 +517,7 @@ export default function PostizCard(): JSX.Element {
               className="input flex-1 !py-1 text-sm min-w-52"
               type={showKey ? 'text' : 'password'}
               value={apiKey}
-              placeholder={t('Paste the API key from Postiz')}
+              placeholder={`${t('Paste the API key from')} ${label}`}
               onChange={(e) => setApiKey(e.target.value)}
               autoComplete="off"
               spellCheck={false}
