@@ -99,6 +99,52 @@ class PublishResult:
         return f"https://studio.youtube.com/video/{self.video_id}/edit"
 
 
+@dataclass
+class PlatformOutcome:
+    """What happened on ONE destination of a fan-out.
+
+    Lives here rather than in a provider module because more than one provider
+    fans out now: Upload-Post, Postiz, and anything added later all report the
+    same thing to the same table, so the type has to be neutral.
+    """
+
+    platform: str
+    state: str = "queued"  # queued | processing | published | failed | skipped
+    post_id: str = ""
+    post_url: str = ""
+    error: str = ""
+
+    @property
+    def skipped(self) -> bool:
+        return self.state == "skipped"
+
+
+@dataclass
+class FanOutResult:
+    """One upload, several destinations.
+
+    Deliberately not `PublishResult`. That type carries a single video_id and
+    a single URL because a YouTube upload has exactly one of each, and
+    flattening eight destinations into it would throw away the per-platform
+    errors that are the main thing a user needs to see.
+    """
+
+    request_id: str = ""
+    outcomes: list[PlatformOutcome] = field(default_factory=list)
+
+    @property
+    def done(self) -> bool:
+        return all(o.state in ("published", "failed", "skipped") for o in self.outcomes)
+
+    @property
+    def published(self) -> list[PlatformOutcome]:
+        return [o for o in self.outcomes if o.state == "published"]
+
+    @property
+    def failed(self) -> list[PlatformOutcome]:
+        return [o for o in self.outcomes if o.state == "failed"]
+
+
 class Publisher(ABC):
     @property
     @abstractmethod
