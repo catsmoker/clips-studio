@@ -17,7 +17,6 @@ reported rather than attempted.
 import argparse
 import json
 import sys
-
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,7 +33,7 @@ def data_dir() -> Path:
         from main import BUNDLED_CONFIG, load_config
 
         config = load_config(BUNDLED_CONFIG)
-    except Exception:  # noqa: BLE001 - a checkout without the app still works
+    except Exception:
         config = {}
     resolved = core_paths.resolve_data_dir(config)
     resolved.mkdir(parents=True, exist_ok=True)
